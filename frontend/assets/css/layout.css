@@ -1,0 +1,315 @@
+/* layout: includes related responsive and accessibility states. */
+.wrap {
+  width: calc(100% - 128px);
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: 64px;
+}
+
+.skip {
+  position: absolute;
+  z-index: 99;
+  top: 10px;
+  left: 10px;
+  transform: translateY(-180%);
+  background: var(--lime);
+  padding: 14px;
+}
+
+.skip:focus {
+  transform: none;
+}
+
+main:focus-visible {
+  outline: 3px solid #517300;
+  outline-offset: 4px;
+}
+
+.promo {
+  line-height: normal;
+  background: var(--lime);
+  text-align: center;
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  min-height: 31px;
+}
+
+.promo-small {
+  display: none;
+}
+
+.navigation {
+  height: 92px;
+  padding-inline: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.brand {
+  font-family: "Archivo Black", Arial, sans-serif;
+  font-size: 27px;
+  line-height: 0.95;
+  text-decoration: none;
+}
+
+.desktop-nav {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.desktop-nav a {
+  font-size: 13px;
+  text-decoration: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 3px solid transparent;
+}
+
+.desktop-nav a[aria-current] {
+  border-bottom-color: var(--lime);
+}
+
+.utilities {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.bag-link span {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+.mobile-menu {
+  padding: 24px 32px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.mobile-menu a {
+  display: block;
+  padding: 12px 0;
+}
+
+.crumb {
+  font-size: 11px;
+  color: var(--muted);
+  padding-top: 28px;
+}
+
+.crumb a {
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  text-decoration: underline;
+}
+
+#feedback:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--lime);
+  color: var(--ink);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--ink);
+}
+
+#feedback.error {
+  background: #f8e7e3;
+  color: #821b1b;
+}
+
+footer {
+  padding: 48px 64px 24px;
+  background: var(--ink);
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 480fr 180fr 180fr;
+  gap: 80px;
+  max-width: 1312px;
+}
+
+.manifesto h2 {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.manifesto p {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.manifesto a {
+  color: var(--lime);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.footer-top nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.footer-top nav a {
+  text-decoration: none;
+}
+
+.footer-top a:hover {
+  text-decoration: underline;
+}
+
+.footer-signature {
+  font:
+  clamp(43px, 10vw, 144px) / 1 "Archivo Black",
+  Arial,
+  sans-serif;
+}
+
+.footer-credits {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 10px;
+}
+
+.prototype-note {
+  font-size: 10px;
+  color: #c2c5b9;
+}
+
+@media (max-width: 1100px) {
+  .wrap {
+  width: calc(100% - 64px);
+  }
+  
+  .navigation {
+  padding-inline: 32px;
+  }
+  
+  .desktop-nav {
+  display: none;
+  }
+  
+  .menu-toggle {
+  display: inline-flex;
+  }
+  
+  .footer-top {
+  grid-template-columns: 1.8fr 1fr 1fr;
+  gap: 32px;
+  }
+  
+  .manifesto h2 {
+  font-size: 40px;
+  }
+  
+  footer {
+  padding-inline: 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .wrap {
+  width: calc(100% - 40px);
+  }
+  
+  .section {
+  padding-block: 48px;
+  }
+  
+  .promo {
+  font-size: 10px;
+  min-height: 30px;
+  }
+  
+  .promo-wide {
+  display: none;
+  }
+  
+  .promo-small {
+  display: inline;
+  }
+  
+  .navigation {
+  height: 76px;
+  padding-inline: 20px;
+  gap: 12px;
+  }
+  
+  .brand {
+  font-size: 22px;
+  line-height: 0.95;
+  }
+  
+  .brand span {
+  display: block;
+  }
+  
+  .utilities {
+  gap: 0;
+  }
+  
+  .utilities .icon-button {
+  padding: 5px;
+  }
+  
+  .mobile-menu {
+  padding: 20px;
+  }
+  
+  footer {
+  padding: 48px 20px 24px;
+  }
+  
+  .footer-top {
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  }
+  
+  .manifesto {
+  grid-column: 1/-1;
+  }
+  
+  .manifesto h2 {
+  font-size: 30px;
+  }
+  
+  .footer-signature {
+  font-size: clamp(34px, 11vw, 65px);
+  }
+  
+  .footer-credits {
+  font-size: 10px;
+  }
+  
+  .crumb {
+  padding-top: 28px;
+  font-size: 10px;
+  }
+}
+
+#feedback:empty {
+  min-height:0;
+  padding:0;
+}

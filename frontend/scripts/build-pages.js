@@ -1,0 +1,13 @@
+import { cp, mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
+import { apiBaseFor } from '../models/config.js';
+const root = new URL('../', import.meta.url), dest = new URL('../dist/', import.meta.url);
+const api = apiBaseFor('public.example', process.env.URBAN_API_URL || '');
+if (!api) throw new Error('Configura la variable URBAN_API_URL del repositorio con la URL HTTPS real de Render terminada en /api/v1.');
+if (!api.endsWith('/api/v1')) throw new Error('URBAN_API_URL debe terminar en /api/v1.');
+await mkdir(dest, { recursive: true });
+for (const name of ['assets','controllers','models','views']) await cp(new URL(name,root),new URL(name,dest),{recursive:true});
+for (const name of await readdir(root)) if (name.endsWith('.html')) await cp(new URL(name,root),new URL(name,dest));
+const config = await readFile(new URL('models/config.js',dest),'utf8');
+await writeFile(new URL('models/config.js',dest),config.replace("export const API_URL_PRODUCCION = '';",'export const API_URL_PRODUCCION = '+JSON.stringify(api)+';'));
+await writeFile(new URL('.nojekyll',dest),'');
+console.log('Sitio preparado: únicamente HTML, CSS, imágenes y módulos MVC; API HTTPS configurada.');

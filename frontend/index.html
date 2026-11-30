@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="URBAN STYLE. Drop 04 Sin reglas. Colección urbana y tienda académica con pedidos en línea.">
+<title>Inicio | URBAN STYLE</title>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="preload" href="assets/fonts/archivo-black.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="controllers/app.js">
+</script>
+<script defer src="controllers/local-notice.js">
+</script>
+</head>
+<body data-page="index.html"><a class="skip" href="#contenido">Saltar al contenido</a>
+<header>
+<div class="promo"><span class="promo-wide">ENVÍO GRATIS A PARTIR DE 100 USD　 /　 DEVOLUCIONES EN 30 DÍAS</span><span class="promo-small">ENVÍO GRATIS +100 USD · DEVOLUCIONES 30 DÍAS</span>
+</div>
+<div class="navigation"><a class="brand" href="index.html" aria-label="Urban Style, inicio">URBAN<span> STYLE</span></a>
+<nav class="desktop-nav" aria-label="Navegación principal"><a href="index.html" aria-current="page">Inicio</a><a href="catalogo.html" >Catálogo</a><a href="nosotros.html" >Nosotros</a><a href="contacto.html" >Contacto</a>
+</nav>
+<div class="utilities"><a class="icon-button" href="catalogo.html?buscar=1" aria-label="Buscar prendas"><img class="icon " src="assets/img/80385.svg" alt=""></a><a aria-controls="cart-drawer" class="icon-button bag-link" href="carrito.html" aria-label="Mi bolsa"><img class="icon " src="assets/img/dcfb4.svg" alt=""><span id="cart-count" aria-live="polite" aria-label="unidades en la bolsa">0</span></a><button class="icon-button menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobile-menu"><img class="icon " src="assets/img/5d05b.svg" alt=""></button>
+</div>
+</div>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Menú de navegación" hidden><a href="index.html" aria-current="page">Inicio</a><a href="catalogo.html" >Catálogo</a><a href="nosotros.html" >Nosotros</a><a href="contacto.html" >Contacto</a><a href="carrito.html" >Mi bolsa</a><a href="pedido.html" >Tu pedido</a><a href="ayuda.html" >Ayuda</a>
+</nav>
+</header>
+<div id="feedback" role="status" aria-live="polite" tabindex="-1">
+</div>
+<main id="contenido" tabindex="-1">
+<noscript><p class="wrap">Activa JavaScript para consultar disponibilidad y preparar tu pedido.</p>
+</noscript>
+<section class="hero" aria-labelledby="hero-title">
+<div class="hero-copy">
+<div class="meta"><span>DROP 04 / SIN REGLAS</span><span>2026</span>
+</div><h1 id="hero-title">LA CALLE ES TUYA.</h1><p>Sin permiso. Sin etiquetas. Prendas con carácter para moverte a tu manera. Conoce el nuevo uniforme de la calle.</p><a class="button" href="catalogo.html">EXPLORAR EL DROP <img class="icon " src="assets/img/81003.svg" alt=""></a>
+<div class="meta hero-note"><span>VOLUMEN / TEXTURA / ACTITUD</span><span>↘</span>
+</div>
+</div>
+<div class="hero-photo"><img src="assets/img/8859f.png" alt="Campaña Sin reglas, moda urbana en la ciudad" fetchpriority="high"><span>EL ESTILO NO PIDE PERMISO. ↗</span>
+</div>
+</section>
+<div class="ticker">TU ESTILO. TUS REGLAS.<span> / TU ESTILO. TUS REGLAS.</span>
+</div>
+<section class="collection section wrap" aria-labelledby="collection-title">
+<div class="collection-intro">
+<div class="meta"><span>DROP 04 / SIN REGLAS</span><span id="count" role="status">Consultando productos…</span>
+</div><h2 id="collection-title">EL NUEVO UNIFORME.</h2><p class="muted">Prendas para tu día a día. Siluetas amplias, texturas con peso y actitud propia.</p>
+</div>
+<form id="filters" role="search" aria-label="Filtrar colección">
+<div id="category-tabs" class="category-tabs" role="group" aria-label="Categorías"><button type="button" data-category="" aria-pressed="true">Todo (8)</button><button type="button" data-category="Sudaderas" aria-pressed="false">Sudaderas (2)</button><button type="button" data-category="Camisetas" aria-pressed="false">Camisetas (2)</button><button type="button" data-category="Pantalones" aria-pressed="false">Pantalones (2)</button><button type="button" data-category="Chaquetas" aria-pressed="false">Chaquetas (1)</button><button type="button" data-category="Accesorios" aria-pressed="false">Accesorios (1)</button>
+</div>
+<div class="filter-options">
+<div class="filter-search"><label class="sr-only" for="search">Buscar prendas</label><input id="search" name="q" type="search" placeholder="Buscar una prenda" maxlength="80"><button class="icon-button" aria-label="Buscar"><img class="icon " src="assets/img/80385.svg" alt=""></button>
+</div><label class="sr-only" for="category">Categoría</label><select id="category" name="categoria" class="sr-only" tabindex="-1" aria-hidden="true"><option value="">Todas</option><option>Sudaderas</option><option>Camisetas</option><option>Pantalones</option><option>Chaquetas</option><option>Accesorios</option></select><label class="sr-only" for="size">Talla</label><select id="size" name="talla"><option value="">Talla</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>Única</option></select><label class="sr-only" for="color">Color</label><select id="color" name="color"><option value="">Color</option><option>Negro</option><option>Hueso</option><option>Verde oliva</option><option>Índigo lavado</option><option>Gris</option></select><label class="sr-only" for="price">Precio máximo</label><select id="price" name="precio"><option value="">Precio</option><option value="4000">Hasta 40 USD</option><option value="8000">Hasta 80 USD</option></select><label class="sr-only" for="sort">Ordenar por</label><select id="sort" name="orden"><option value="selection">Ordenar: destacados</option><option value="low">Menor precio</option><option value="high">Mayor precio</option><option value="name">Nombre</option></select><button class="text-button" type="reset">Limpiar filtros</button><button class="text-button" type="button" id="favorites-only" aria-pressed="false">Mis favoritos</button>
+</div>
+</form>
+
+<div id="products" class="products" aria-busy="true">Cargando la colección…</div>
+<div class="results-end"><p id="results-end">Has visto los Consultando productos… del drop.</p><p>BUEN ESTILO. SIN ATAJOS. ↗</p><a href="catalogo.html">Ver toda la colección →</a>
+</div>
+</section>
+<section class="story" aria-labelledby="story-title">
+<div class="story-picture"><img src="assets/img/2b195.png" alt="Comunidad urbana caminando por la ciudad" loading="lazy"><span>NO ES UNA TENDENCIA. ES TU FORMA DE ESTAR.</span>
+</div>
+<div class="story-copy"><p class="eyebrow">01 / NOSOTROS</p><h2 id="story-title">NO VENDEMOS<br>UNA FORMA<br>DE SER.</h2><p>Te damos espacio para encontrar la tuya. URBAN STYLE nace de la expresión personal y de todo lo que pasa a pie de calle: música, movimiento y encuentros que no estaban en el plan.</p><p>Creamos prendas duraderas, cortes amplios y detalles que importan. Piezas que se mezclan con lo que ya eres y siguen contigo más allá de una temporada.</p>
+<div class="meta"><span>EXPRESIÓN PROPIA</span><span>HECHO PARA DURAR</span>
+</div>
+</div>
+</section>
+<div class="services">
+<div><p>01 / ENVÍO GRATIS +100 USD</p><p>Tu próximo uniforme, sin gastos extra.</p>
+</div>
+<div><p>02 / 30 DÍAS PARA DECIDIR</p><p>Condiciones de devolución de demostración.</p>
+</div>
+<div><p>03 / ESTAMOS AL OTRO LADO</p><a href="contacto.html">Escríbenos desde el formulario →</a>
+</div>
+</div>
+<section class="contact-section wrap section">
+<div class="contact-intro"><p class="eyebrow">02 / CONTACTO</p><h2>¿QUÉ SE<br>CUENTA?</h2><p class="lead">Una duda sobre tu talla, tu pedido o una idea que no puede esperar. Escríbenos. Aquí hablamos de tú a tú.</p>
+<div class="contact-data"><p class="contact-email">hola@urbanstyle.es</p><p>Lunes a viernes · 10:00–18:00<br>Identidad de contacto del prototipo.</p>
+</div><p class="muted small">¿Es sobre un pedido? Incluye el código en tu mensaje para identificarlo. Usa datos ficticios: es un proyecto académico.</p>
+</div>
+<div><p class="eyebrow">TU MENSAJE EMPIEZA AQUÍ ↘</p>
+<form novalidate id="contact" class="contact-form">
+<div class="field-pair">
+<div class="field"><label for="name">Nombre completo *</label><input id="name" name="name" type="text" required autocomplete="name" minlength="3" maxlength="80" placeholder="Tu nombre">
+</div>
+<div class="field"><label for="email">Correo electrónico *</label><input id="email" name="email" type="email" required autocomplete="email" maxlength="120" placeholder="tu@email.com">
+</div>
+</div>
+<div class="field"><label for="subject">Motivo *</label><select name="subject" id="subject" required><option value="">Selecciona un motivo</option><option>Tallas</option><option>Mi pedido</option><option>Devoluciones</option><option>Consulta general</option></select>
+</div>
+<div class="field"><label for="message">Mensaje *</label><textarea id="message" name="message" rows="5" minlength="10" maxlength="1000" required placeholder="Cuéntanos en qué podemos ayudarte…" aria-describedby="message-help"></textarea>
+</div><label class="check"><input id="consent" type="checkbox" name="consent" required><span>He leído la <a href="ayuda.html#privacidad">política de privacidad</a> y acepto enviar esta consulta a la tienda. *</span></label><button class="button dark">ENVIAR MENSAJE <img class="icon " src="assets/img/3463f.svg" alt=""></button><p id="message-help" class="small muted">* Campos obligatorios. Entre 10 y 1000 caracteres. La consulta se envía a la tienda; no se envía un correo automático.</p>
+</form>
+</div>
+</section>
+</main>
+<footer>
+<div class="footer-top">
+<div class="manifesto"><h2>NO SIGAS EL RITMO. MÁRCALO.</h2><p>Ropa para expresarte. Calle para inspirarte.</p><a href="nosotros.html">CONOCE NUESTRA HISTORIA ↗</a>
+</div>
+<nav aria-label="Ayuda"><p>AYUDA</p><a href="ayuda.html#envios">Envíos y devoluciones</a><a href="ayuda.html#tallas">Guía de tallas</a><a href="contacto.html">Contacto</a>
+</nav>
+<nav aria-label="Información"><p>INFORMACIÓN</p><a href="ayuda.html#privacidad">Privacidad</a><a href="ayuda.html#privacidad">Condiciones de compra</a><a href="pedido.html">Consulta tu pedido</a>
+</nav>
+</div><p class="footer-signature">URBAN STYLE</p>
+<div class="footer-credits"><span>© 2026 URBAN STYLE</span><span>HECHO PARA LA CALLE.</span>
+</div><p class="prototype-note">URBAN STYLE · Precios en USD con IVA incluido · Pedidos pendientes de pago.</p>
+</footer>
+</body>
+</html>
