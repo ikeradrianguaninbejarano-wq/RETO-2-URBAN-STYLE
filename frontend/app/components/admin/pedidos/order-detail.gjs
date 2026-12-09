@@ -19,6 +19,8 @@ import eq from 'frontend/helpers/eq';
 import * as business from 'frontend/utils/business';
 import { formLines, returnedItems, cents } from 'frontend/utils/admin-forms';
 import { printElement } from 'frontend/utils/print';
+import { paymentLabel } from 'frontend/utils/checkout';
+import fieldRule from 'frontend/modifiers/field-rule';
 
 const NEXT = {
   PENDIENTE: 'PREPARADA',
@@ -30,7 +32,8 @@ const CONDITIONS = [
   ['DANADO', 'Dañada, no vendible'],
 ];
 
-// Detalle de un pedido: prendas, preparación, verificación de pago, entrega, factura y devolución.
+// Detalle de un pedido: prendas, preparación, entrega, factura y devolución.
+// El pago se confirma en el checkout; aquí solo se consulta su resumen.
 export default class OrderDetail extends Component {
   @service workspace;
   @service session;
@@ -82,18 +85,33 @@ export default class OrderDetail extends Component {
     }));
   }
 
-  get demoCard() {
-    return this.r.paymentMethod?.name === 'TARJETA';
+  get deliveryState() {
+    return this.r.delivery?.estadoEntrega;
   }
 
-  get accounts() {
-    return this.m.accounts.map((r) => [r.codCuentaFinanciera, r.nombre]);
+  // Estados finales: entregado o cancelado. Ya no admiten preparación ni despacho.
+  get isFinal() {
+    return (
+      this.r.status === 'CANCELADA' ||
+      ['ENTREGADA', 'CANCELADA'].includes(this.deliveryState)
+    );
   }
 
-  get transferMethods() {
-    return this.m.methods
-      .filter((x) => x.nombre === 'TRANSFERENCIA')
-      .map((x) => [x.codMetodoPago, 'Transferencia bancaria']);
+  // La lista de preparación solo tiene sentido antes del despacho.
+  get showPreparation() {
+    return (
+      this.paid &&
+      !this.isFinal &&
+      ['PENDIENTE', 'PREPARADA'].includes(this.deliveryState)
+    );
+  }
+
+  get canReturn() {
+    return this.paid && this.r.status !== 'CANCELADA';
+  }
+
+  get paymentMethodLabel() {
+    return paymentLabel(this.r.paymentMethod);
   }
 
   get carriers() {
@@ -101,7 +119,7 @@ export default class OrderDetail extends Component {
   }
 
   get showDelivery() {
-    return this.paid && this.next && !this.r.returns.length;
+    return this.paid && !this.isFinal && this.next && !this.r.returns.length;
   }
 
   get deliveryTitle() {
@@ -143,20 +161,6 @@ export default class OrderDetail extends Component {
 
   @action printPacking() {
     printElement(document.getElementById('packing-sheet'));
-  }
-
-  @action async confirm(values) {
-    await this.workspace.perform('confirm', values, [], (operationKey) =>
-      business.confirm(this.id, {
-        operationKey,
-        accountId: Number(values.accountId),
-        methodId: Number(values.methodId),
-        reference: values.reference,
-      }),
-    );
-    await this.workspace.reload(
-      'Pago registrado. El pedido ya puede prepararse.',
-    );
   }
 
   @action async delivery(values) {
@@ -213,11 +217,13 @@ export default class OrderDetail extends Component {
         <section class="ux-card">
           <div class="ux-card-heading">
             <h2>Prendas del pedido</h2>
-            <button
-              type="button"
-              class="ux-secondary"
-              {{on "click" this.printPacking}}
-            >Imprimir preparación</button>
+            {{#if this.showPreparation}}
+              <button
+                type="button"
+                class="ux-secondary"
+                {{on "click" this.printPacking}}
+              >Imprimir preparación</button>
+            {{/if}}
           </div>
           <div class="ux-table">
             <table>
@@ -240,53 +246,22 @@ export default class OrderDetail extends Component {
           </div>
           <p class="ux-total">Total {{money this.total}}</p>
         </section>
-        <section class="ux-card">
-          <h2>Preparación</h2>
-          {{#each this.r.items as |l|}}
-            <label class="ux-check"><input type="checkbox" />
-              {{l.cantidad}}
-              ×
-              {{l.descripcionProducto}}
-              ·
-              {{l.tallaVendida}}
-              /
-              {{l.colorVendido}}</label>
-          {{/each}}
-          <p class="ux-muted">Lista de apoyo para revisar el paquete, no
-            modifica el stock.</p>
-        </section>
-        {{#if (eq this.r.status "PENDIENTE")}}
-          <UxForm
-            @op="confirm"
-            @title="Verificar transferencia"
-            @button="Confirmar pago"
-            @disabled={{this.demoCard}}
-            @onSubmit={{this.confirm}}
-          >
-            <fieldset class="ux-contents" disabled={{this.demoCard}}>
-              <input type="hidden" name="id" value={{this.id}} />
-              <p class="ux-wide">Importe esperado:
-                <strong>{{money this.total}}</strong>. Registra únicamente un
-                ingreso que ya verificaste en el banco.</p>
-              <UxSelect
-                @name="accountId"
-                @label="Cuenta receptora"
-                @options={{this.accounts}}
-              />
-              <UxSelect
-                @name="methodId"
-                @label="Método elegido"
-                @options={{this.transferMethods}}
-              />
-              <UxField
-                @label="Código del comprobante"
-                @name="reference"
-                required
-                minlength="3"
-                maxlength="100"
-              />
-            </fieldset>
-          </UxForm>
+        {{#if this.showPreparation}}
+          <section class="ux-card">
+            <h2>Preparación</h2>
+            {{#each this.r.items as |l|}}
+              <label class="ux-check"><input type="checkbox" />
+                {{l.cantidad}}
+                ×
+                {{l.descripcionProducto}}
+                ·
+                {{l.tallaVendida}}
+                /
+                {{l.colorVendido}}</label>
+            {{/each}}
+            <p class="ux-muted">Lista de apoyo para revisar el paquete, no
+              modifica el stock.</p>
+          </section>
         {{/if}}
         {{#if this.showDelivery}}
           <UxForm
@@ -325,12 +300,11 @@ export default class OrderDetail extends Component {
           >
             <input type="hidden" name="id" value={{this.id}} />
             <UxField
-              @label="Identificación del comprador"
+              @label="Cédula (10 dígitos) o RUC (13 dígitos)"
               @name="identification"
               @value={{this.r.buyer.identificacion}}
               required
-              pattern="[A-Za-z0-9\-]{5,30}"
-              maxlength="30"
+              {{fieldRule "identification"}}
             />
           </UxForm>
         {{/if}}
@@ -347,49 +321,51 @@ export default class OrderDetail extends Component {
             <LinkTo @route="admin.posventa">Consultar importes y reembolsos</LinkTo>
           </section>
         {{/if}}
-        <details class="ux-card"><summary>Registrar una devolución</summary>
-          {{#if this.paid}}
-            <UxForm
-              @op="return"
-              @title="Registrar prendas devueltas"
-              @button="Registrar devolución"
-              @onSubmit={{this.registerReturn}}
-            >
-              <input type="hidden" name="id" value={{this.id}} />
-              <p class="ux-wide">Úsalo cuando las prendas ya fueron recibidas e
-                inspeccionadas. Selecciona únicamente las cantidades devueltas
-                ahora.</p>
-              {{#each this.r.items as |l|}}
-                <div
-                  class="ux-line"
-                  data-return-line
-                  data-variant={{l.codVariante}}
-                >
-                  <strong>{{l.descripcionProducto}}<small>{{l.tallaVendida}}
-                      /
-                      {{l.colorVendido}}</small></strong>
-                  <UxField
-                    @label="Unidades recibidas"
-                    @name="quantity_{{l.codVariante}}"
-                    @type="number"
-                    @value="0"
-                    min="0"
-                    max={{l.cantidad}}
-                    step="1"
-                  />
-                  <UxSelect
-                    @name="condition_{{l.codVariante}}"
-                    @label="Condición"
-                    @options={{this.conditions}}
-                    @value="BUENO"
-                    @noEmpty={{true}}
-                  />
-                </div>
-              {{/each}}
-              <UxNote />
-            </UxForm>
-          {{/if}}
-        </details>
+        {{#if this.canReturn}}
+          <details class="ux-card"><summary>Registrar una devolución</summary>
+            {{#if this.paid}}
+              <UxForm
+                @op="return"
+                @title="Registrar prendas devueltas"
+                @button="Registrar devolución"
+                @onSubmit={{this.registerReturn}}
+              >
+                <input type="hidden" name="id" value={{this.id}} />
+                <p class="ux-wide">Úsalo cuando las prendas ya fueron recibidas
+                  e inspeccionadas. Selecciona únicamente las cantidades
+                  devueltas ahora.</p>
+                {{#each this.r.items as |l|}}
+                  <div
+                    class="ux-line"
+                    data-return-line
+                    data-variant={{l.codVariante}}
+                  >
+                    <strong>{{l.descripcionProducto}}<small>{{l.tallaVendida}}
+                        /
+                        {{l.colorVendido}}</small></strong>
+                    <UxField
+                      @label="Unidades recibidas"
+                      @name="quantity_{{l.codVariante}}"
+                      @type="number"
+                      @value="0"
+                      min="0"
+                      max={{l.cantidad}}
+                      step="1"
+                    />
+                    <UxSelect
+                      @name="condition_{{l.codVariante}}"
+                      @label="Condición"
+                      @options={{this.conditions}}
+                      @value="BUENO"
+                      @noEmpty={{true}}
+                    />
+                  </div>
+                {{/each}}
+                <UxNote />
+              </UxForm>
+            {{/if}}
+          </details>
+        {{/if}}
       </div>
       <aside>
         <section class="ux-card">
@@ -425,11 +401,7 @@ export default class OrderDetail extends Component {
               "NO_PAGADO"
             }}
           />
-          <p>{{if
-              this.r.paymentMethod.name
-              this.r.paymentMethod.name
-              "Sin método elegido"
-            }}</p>
+          <p>{{this.paymentMethodLabel}}</p>
           {{#if this.r.payment}}
             <p>Importe: {{money (toCents this.r.payment.importe)}}</p>
             <p>Referencia:
@@ -439,15 +411,15 @@ export default class OrderDetail extends Component {
                 "Sin referencia"
               }}</p>
           {{/if}}
-          {{#if this.demoCard}}
-            <div class="ux-notice">Tarjeta de simulación académica. El cliente
-              debe completar el intento desde su pedido. No requiere
-              verificación bancaria manual.</div>
-          {{/if}}
+          <p class="ux-muted">El pago se confirma automáticamente al finalizar
+            la compra (simulación académica, sin dinero real).</p>
         </section>
         <section class="ux-card">
           <h2>Historial</h2>
           <p>Pedido creado · {{formatDate this.s.fechaVenta}}</p>
+          {{#if this.r.payment.fechaPago}}
+            <p>Pago confirmado · {{formatDate this.r.payment.fechaPago}}</p>
+          {{/if}}
           {{#if this.r.delivery.fechaDespacho}}
             <p>Despachado · {{formatDate this.r.delivery.fechaDespacho}}</p>
           {{/if}}

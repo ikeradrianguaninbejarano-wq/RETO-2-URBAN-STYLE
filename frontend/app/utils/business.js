@@ -11,8 +11,6 @@ export const purchases = (page = 1) =>
 export const purchase = (id) => api.get(root + '/compras/' + id);
 export const send = (path, data, method = 'post') =>
   api[method](root + path, data);
-export const confirm = (id, data) =>
-  api.post(`/gestion/ventas/${id}/confirmar`, data);
 export const invoice = (id) => api.get('/facturas/' + id);
 export const orderInvoice = (code) =>
   api.get('/pedidos/' + encodeURIComponent(code) + '/factura');

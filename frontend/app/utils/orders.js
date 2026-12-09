@@ -4,7 +4,10 @@ import { readSession, writeSession, removeSession } from './storage';
 import { orderItems } from './pricing';
 import { session, accountKey } from './session';
 const KEY = 'urban-api-pending-order';
-export async function saveOrder(items, coupon, customer) {
+// `payment` lleva los datos del pago de demostración (tarjeta + CVV o referencia de
+// transferencia). El servidor confirma pedido y pago en la misma transacción.
+// El CVV se envía solo en la petición: nunca se guarda en sessionStorage.
+export async function saveOrder(items, coupon, customer, payment = {}) {
   const userId = session()?.user.id;
   if (!userId)
     throw new ApiError(401, 'Inicia sesión para continuar la compra.');
@@ -16,7 +19,8 @@ export async function saveOrder(items, coupon, customer) {
       .trim()
       .toUpperCase(),
   };
-  const signature = JSON.stringify(body);
+  const { securityCode, ...storedPayment } = payment;
+  const signature = JSON.stringify({ ...body, ...storedPayment });
   const previous = readSession(key);
   if (previous && previous.signature !== signature)
     throw new Error(
@@ -34,6 +38,8 @@ export async function saveOrder(items, coupon, customer) {
   try {
     const result = await api.post('/pedidos', {
       ...body,
+      ...storedPayment,
+      ...(securityCode ? { securityCode } : {}),
       token: pending.token,
     });
     if (

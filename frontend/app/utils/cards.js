@@ -44,13 +44,12 @@ export function validateCardFields(values) {
 export function paymentDetails(form, method) {
   if (method === 'TRANSFERENCIA') {
     const reference = form.elements.transferReference?.value.trim();
-    if (
-      !/^[A-Za-z0-9-]{6,40}$/.test(reference || '') ||
-      !form.elements.transferAcknowledged?.checked
-    )
+    if (!/^[A-Za-z0-9-]{6,40}$/.test(reference || ''))
       throw Error(
-        'Escribe la referencia del comprobante y confirma la transferencia de demostración.',
+        'Escribe la referencia del comprobante de transferencia: de 6 a 40 letras, números o guiones.',
       );
+    if (!form.elements.transferAcknowledged?.checked)
+      throw Error('Confirma que realizaste la transferencia para continuar.');
     return { transferReference: reference };
   }
   const cardId = Number(form.elements.cardId?.value),

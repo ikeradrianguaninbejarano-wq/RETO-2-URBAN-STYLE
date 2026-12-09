@@ -26,7 +26,6 @@ import {
 } from 'frontend/utils/storage';
 import { priceCart } from 'frontend/utils/cart';
 import { quotePurchase } from 'frontend/utils/pricing';
-import { payDemo } from 'frontend/utils/demo-payment';
 import { accountKey, session } from 'frontend/utils/session';
 import { issueInvoice } from 'frontend/utils/business';
 import { validateField } from 'frontend/utils/validation';
@@ -92,8 +91,8 @@ export default class CheckoutPage extends Component {
       label: paymentLabel(m),
       hint:
         m.nombre === 'TRANSFERENCIA'
-          ? 'Completa los datos del comprobante para confirmar el pago.'
-          : 'Confirma el pago al finalizar tu compra.',
+          ? 'Transfiere a la cuenta indicada y escribe la referencia del comprobante.'
+          : 'Usa una tarjeta de demostración guardada en tu cuenta (sin cobro real).',
     }));
   }
 
@@ -292,19 +291,10 @@ export default class CheckoutPage extends Component {
     this.busy = true;
     const items = readCart();
     const data = this.customer();
-    const methodName = this.method.nombre;
-    const instrument =
-      methodName === 'TRANSFERENCIA' ? 'demo_transfer' : 'demo_approved';
     try {
-      let result = await saveOrder(items, this.cart.coupon, data);
+      // Pedido y pago se confirman juntos: si el pago falla, no se crea el pedido.
+      const result = await saveOrder(items, this.cart.coupon, data, details);
       let paymentError = '';
-      if (['TARJETA', 'TRANSFERENCIA'].includes(methodName)) {
-        try {
-          result = (await payDemo(result.token, instrument, details)).order;
-        } catch (error) {
-          paymentError = `Pedido guardado. ${error.message} Puedes consultar o reintentar el pago desde Mi pedido.`;
-        }
-      }
       if (result.paymentStatus === 'PAGADO') {
         try {
           await issueInvoice(result.token, data.identification);
@@ -327,14 +317,20 @@ export default class CheckoutPage extends Component {
       this.order = result;
       this.feedback.show(
         paymentError ||
-          (result.paymentStatus === 'PAGADO'
-            ? 'Pedido exitoso. Pago exitoso. Tu factura está disponible desde Mi pedido.'
-            : 'Pedido registrado. Puedes seguirlo desde Mi cuenta.'),
+          'Pedido confirmado y pago aprobado. Tu factura está disponible desde Mi pedido.',
         Boolean(paymentError),
       );
     } catch (error) {
       if (error.detalles?.some((detail) => FIELDS.includes(detail.campo)))
         this.step = 0;
+      else if (
+        error.detalles?.some((detail) =>
+          ['transferReference', 'cardId', 'securityCode'].includes(
+            detail.campo,
+          ),
+        )
+      )
+        this.step = 1;
       const readable =
         error.status === 409 && /modelo V4/.test(error.message)
           ? new Error(
@@ -586,7 +582,7 @@ export default class CheckoutPage extends Component {
             {{/if}}
           </div>
           <p class="purchase-note">Precios en USD con IVA incluido. El pago se
-            confirma por separado.</p>
+            confirma al finalizar la compra.</p>
         </aside>
       </div>
     {{/if}}
