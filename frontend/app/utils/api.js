@@ -75,7 +75,7 @@ export async function request(
         403: 'Esta operación no está permitida.',
         404: 'No se encontró el recurso.',
         409: 'La operación no se puede completar con los datos actuales.',
-        429: 'Demasiadas solicitudes. Espera antes de reintentar.',
+        429: 'Hay muchas solicitudes en este momento. Espera unos segundos y vuelve a intentarlo.',
       };
       throw new ApiError(
         response.status,
@@ -101,8 +101,19 @@ export async function request(
     clearTimeout(timer);
   }
 }
+// Dos GET idénticos al mismo tiempo (misma ruta y sesión) comparten una sola petición.
+const inFlight = new Map();
+export function dedupedGet(path) {
+  const key = authToken() + ' ' + path;
+  if (!inFlight.has(key))
+    inFlight.set(
+      key,
+      request(path).finally(() => inFlight.delete(key)),
+    );
+  return inFlight.get(key);
+}
 export const api = {
-  get: (path) => request(path),
+  get: (path) => dedupedGet(path),
   post: (path, body) => request(path, { method: 'POST', body }),
   put: (path, body) => request(path, { method: 'PUT', body }),
   patch: (path, body) => request(path, { method: 'PATCH', body }),

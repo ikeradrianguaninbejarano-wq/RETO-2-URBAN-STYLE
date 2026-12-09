@@ -95,10 +95,17 @@ export function paginateProducts(products, page = 1, limit = 10) {
     pagination: { page: current, limit, total: products.length, totalPages },
   };
 }
-export async function loadProducts({ refresh = false } = {}) {
-  if (refresh) catalogPromise = null;
+// Caché en memoria del catálogo. `refresh` fuerza la recarga (p. ej. el checkout necesita
+// el stock actual); `maxAge` (ms) recarga solo si la copia es más antigua.
+let catalogLoadedAt = 0;
+export async function loadProducts({
+  refresh = false,
+  maxAge = Infinity,
+} = {}) {
+  if (refresh || Date.now() - catalogLoadedAt > maxAge) catalogPromise = null;
   if (!catalogPromise)
     catalogPromise = (async () => {
+      catalogLoadedAt = Date.now();
       const products = [],
         ids = new Set();
       for (let page = 1; ; page++) {

@@ -10,8 +10,8 @@ export default class ShopService extends Service {
   @tracked zoom = null;
   @tracked products = null;
 
-  async loadProducts({ refresh = false } = {}) {
-    this.products = await loadProducts({ refresh });
+  async loadProducts({ refresh = false, maxAge } = {}) {
+    this.products = await loadProducts({ refresh, maxAge });
     return this.products;
   }
 
@@ -21,7 +21,9 @@ export default class ShopService extends Service {
 
   openDrawer = async () => {
     try {
-      await this.loadProducts({ refresh: true });
+      // Antes se recargaba el catálogo completo cada vez que se añadía una prenda;
+      // ahora se reutiliza la copia si tiene menos de un minuto.
+      await this.loadProducts({ maxAge: 60000 });
       this.quickProduct = null;
       this.drawerOpen = true;
     } catch (error) {

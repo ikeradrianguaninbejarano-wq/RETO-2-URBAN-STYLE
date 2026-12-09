@@ -35,13 +35,19 @@ export default class WorkspaceService extends Service {
     this.dirty = false;
   };
 
+  // Las opciones del panel se piden una sola vez aunque varias rutas las necesiten a la vez.
+  #optionsRequest = null;
+
   async ensureOptions() {
-    return this.metadata || this.refreshOptions();
+    return this.metadata || this.#optionsRequest || this.refreshOptions();
   }
 
   async refreshOptions() {
-    this.metadata = await business.options();
-    return this.metadata;
+    this.#optionsRequest ??= business
+      .options()
+      .then((metadata) => (this.metadata = metadata))
+      .finally(() => (this.#optionsRequest = null));
+    return this.#optionsRequest;
   }
 
   notify(message, error = false) {
