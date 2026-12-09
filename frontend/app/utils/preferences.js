@@ -1,6 +1,7 @@
 import { session } from './session';
+// Los favoritos pertenecen a una cuenta: sin sesión no se leen ni se guardan.
 const favoriteKey = () =>
-  'urban-favorites-session-v2:' + (session()?.user.id || 'guest');
+  session()?.user.id ? 'urban-favorites-session-v2:' + session().user.id : null;
 export function readView() {
   try {
     const entry = document.cookie
@@ -28,6 +29,7 @@ export function writeView(mode) {
 }
 
 export function favorites() {
+  if (!favoriteKey()) return [];
   try {
     const value = JSON.parse(sessionStorage.getItem(favoriteKey()) || '[]');
     return Array.isArray(value) ? value.filter(Number.isInteger) : [];
@@ -36,6 +38,10 @@ export function favorites() {
   }
 }
 export function toggleFavorite(id) {
+  if (!favoriteKey())
+    throw Object.assign(new Error('Inicia sesión para guardar favoritos.'), {
+      status: 401,
+    });
   const ids = favorites();
   const selected = ids.includes(id);
   try {

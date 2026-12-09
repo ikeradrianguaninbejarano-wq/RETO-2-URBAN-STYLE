@@ -51,12 +51,15 @@ const unique = (values) => [...new Set(values)];
 export default class CatalogBrowser extends Component {
   @service favorites;
   @service feedback;
+  @service session;
+  @service router;
   @tracked values = this.initialValues();
   @tracked page = this.args.page || 1;
   @tracked favoritesOnly = false;
   @tracked result = null;
   @tracked busy = true;
   #version = 0;
+  #scrollAfterLoad = false;
 
   initialValues() {
     const given = this.args.values || {};
@@ -207,6 +210,10 @@ export default class CatalogBrowser extends Component {
       updatedAt: new Date().toISOString(),
     });
     this.args.onChange?.(this.values, this.page);
+    if (this.#scrollAfterLoad) {
+      this.#scrollAfterLoad = false;
+      requestAnimationFrame(() => this.scrollToProducts());
+    }
   }
 
   update(changes) {
@@ -245,15 +252,34 @@ export default class CatalogBrowser extends Component {
   }
 
   @action toggleFavorites() {
+    if (!this.session.isAuthenticated) {
+      this.feedback.show('Inicia sesión para ver tus favoritos.', true);
+      this.router.transitionTo('cliente.login', {
+        queryParams: { return: 'catalogo' },
+      });
+      return;
+    }
     this.favoritesOnly = !this.favoritesOnly;
     this.page = 1;
   }
 
+  // El desplazamiento se hace cuando la nueva página ya está cargada (ver render).
   @action goTo(page) {
+    this.#scrollAfterLoad = true;
     this.page = page;
+  }
+
+  scrollToProducts() {
     const list = document.getElementById('products');
-    list?.focus({ preventScroll: true });
-    list?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!list) return;
+    list.focus({ preventScroll: true });
+    window.scrollTo({
+      top: Math.max(
+        0,
+        list.getBoundingClientRect().top + window.scrollY - stickyOffset() - 12,
+      ),
+      behavior: 'smooth',
+    });
   }
 
   focusSearch = modifier((element) => {
@@ -473,4 +499,13 @@ export default class CatalogBrowser extends Component {
 
 function lessThanTwo(value) {
   return !value || value < 2;
+}
+
+// Altura de los elementos fijos/pegajosos arriba (cabecera y aviso) para no tapar la grilla.
+function stickyOffset() {
+  return [...document.querySelectorAll('header, #feedback')]
+    .filter((element) =>
+      ['fixed', 'sticky'].includes(getComputedStyle(element).position),
+    )
+    .reduce((sum, element) => sum + element.getBoundingClientRect().height, 0);
 }

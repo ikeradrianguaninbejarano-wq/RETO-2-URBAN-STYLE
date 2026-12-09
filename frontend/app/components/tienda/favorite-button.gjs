@@ -7,12 +7,22 @@ import Icon from 'frontend/components/ui/icon';
 export default class FavoriteButton extends Component {
   @service favorites;
   @service feedback;
+  @service session;
+  @service router;
 
   get pressed() {
     return this.favorites.has(this.args.product.id) ? 'true' : 'false';
   }
 
   @action toggle() {
+    // Sin sesión no se guarda nada: se invita a iniciar sesión y se vuelve al catálogo.
+    if (!this.session.isAuthenticated) {
+      this.feedback.show('Inicia sesión para guardar favoritos.', true);
+      this.router.transitionTo('cliente.login', {
+        queryParams: { return: 'catalogo' },
+      });
+      return;
+    }
     try {
       const saved = this.favorites.toggle(this.args.product.id);
       this.feedback.show(

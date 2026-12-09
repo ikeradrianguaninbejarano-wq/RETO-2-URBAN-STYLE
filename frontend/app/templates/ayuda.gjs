@@ -47,13 +47,15 @@ const reveal = modifier((element, [open]) => {
       id="privacidad"
       open={{eq @controller.seccion "privacidad"}}
       {{reveal (eq @controller.seccion "privacidad")}}
-    ><summary>Privacidad y condiciones del prototipo</summary><p>La bolsa y los
-        favoritos se guardan en este navegador. El borrador de entrega y los
+    ><summary>Privacidad y condiciones del prototipo</summary><p>La bolsa se
+        guarda en este navegador. Los favoritos requieren iniciar sesión y se
+        guardan en este navegador para tu cuenta. El borrador de entrega y los
         códigos de consulta y reintento se conservan durante la sesión. Los
         pedidos y mensajes enviados quedan registrados en el sistema de la
         tienda. No compartas el código privado de tu pedido. La vista del
-        catálogo se recuerda mediante una cookie funcional durante 30 días. Este
-        formulario no solicita tarjetas ni realiza cobros automáticos.</p></details>
+        catálogo se recuerda mediante una cookie funcional durante 30 días. El
+        pago es una simulación académica: no uses tarjetas reales; no se cobra
+        dinero.</p></details>
     <details><summary>Navegación accesible</summary><p>Usa Tab para recorrer
         controles, Enter para activar enlaces y Escape para cerrar el menú
         móvil. El enlace inicial salta al contenido. Se respeta movimiento
