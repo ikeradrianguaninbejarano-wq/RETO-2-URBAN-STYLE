@@ -3,7 +3,14 @@ const root = '/gestion/negocio';
 export const options = () => api.get(root + '/opciones');
 export const table = (name, page = 1) =>
   api.get(`${root}/tablas/${encodeURIComponent(name)}?page=${page}&limit=25`);
-export const reports = () => api.get(root + '/reportes');
+export const reports = (range = {}) =>
+  api.get(
+    root +
+      '/reportes?' +
+      new URLSearchParams(
+        Object.entries(range).filter(([, v]) => v !== '' && v != null),
+      ),
+  );
 export const inventory = (params) =>
   api.get(root + '/inventario?' + new URLSearchParams(params));
 export const purchases = (page = 1) =>
