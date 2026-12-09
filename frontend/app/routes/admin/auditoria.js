@@ -7,7 +7,15 @@ export default class AdminAuditoriaRoute extends AdminModuleRoute {
 
   async model(params) {
     return {
-      result: await audit({ page: Number(params.page) || 1, limit: 25 }),
+      // ?status= guarda el módulo y ?q= el responsable ("0" = cliente sin sesión).
+      result: await audit({
+        page: Number(params.page) || 1,
+        limit: 25,
+        module: params.status,
+        personId: params.q,
+        from: params.from,
+        to: params.to,
+      }),
     };
   }
 }
