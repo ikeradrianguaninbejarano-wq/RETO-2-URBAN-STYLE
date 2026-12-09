@@ -15,12 +15,12 @@ npm start       # http://localhost:4200
 El backend debe estar encendido (por defecto `http://localhost:5050/api/v1`). No se abre con
 Live Server: Ember compila la aplicación.
 
-| Comando | Qué hace |
-| --- | --- |
-| `npm start` | Servidor de desarrollo |
-| `npm run build` | Versión optimizada en `dist/` |
-| `npm test` | Pruebas QUnit (unitarias, integración y aceptación) |
-| `npm run lint` | ESLint, ember-template-lint, Stylelint y Prettier |
+| Comando         | Qué hace                                            |
+| --------------- | --------------------------------------------------- |
+| `npm start`     | Servidor de desarrollo                              |
+| `npm run build` | Versión optimizada en `dist/`                       |
+| `npm test`      | Pruebas QUnit (unitarias, integración y aceptación) |
+| `npm run lint`  | ESLint, ember-template-lint, Stylelint y Prettier   |
 
 Variables de entorno al construir: `API_URL` (URL de la API) y `ROOT_URL` (carpeta de publicación,
 por ejemplo `/UrbanStyle-frontend/` en GitHub Pages).
@@ -70,13 +70,13 @@ componentes, páginas `.html` → `templates/`.
 
 ## Seguridad (OWASP)
 
-| Riesgo | Medida |
-| --- | --- |
+| Riesgo                | Medida                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | A01 Control de acceso | Rutas protegidas con sesión y permisos por rol; el personal solo abre sus módulos y el servidor vuelve a validar |
-| A03 Inyección / XSS | Las plantillas Glimmer escapan todo el texto; validación de formularios; CSV protegido contra fórmulas |
-| A07 Autenticación | JWT en `sessionStorage` con caducidad; 401 cierra la sesión; contraseñas de 8 a 72 bytes |
-| A04 Diseño seguro | Claves de reintento para pedidos, pagos y operaciones de stock: no se duplican si se pierde la respuesta |
-| A05 Configuración | La URL de la API se define al construir; redirecciones solo a páginas propias |
+| A03 Inyección / XSS   | Las plantillas Glimmer escapan todo el texto; validación de formularios; CSV protegido contra fórmulas           |
+| A07 Autenticación     | JWT en `sessionStorage` con caducidad; 401 cierra la sesión; contraseñas de 8 a 72 bytes                         |
+| A04 Diseño seguro     | Claves de reintento para pedidos, pagos y operaciones de stock: no se duplican si se pierde la respuesta         |
+| A05 Configuración     | La URL de la API se define al construir; redirecciones solo a páginas propias                                    |
 
 ## Pruebas
 
