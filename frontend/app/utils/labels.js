@@ -42,11 +42,14 @@ const LABELS = {
   condicion: 'Condición',
 };
 
+// Las claves que ya son texto legible (con espacios o mayúscula inicial) se muestran tal cual.
 export const label = (key) =>
   LABELS[key] ??
-  String(key)
-    .replaceAll('_', ' ')
-    .replace(/([A-Z])/g, ' $1');
+  (/\s|^[A-ZÁÉÍÓÚÑ]/.test(String(key))
+    ? String(key)
+    : String(key)
+        .replaceAll('_', ' ')
+        .replace(/([A-Z])/g, ' $1'));
 
 export const cellValue = (v) =>
   v === null || v === undefined

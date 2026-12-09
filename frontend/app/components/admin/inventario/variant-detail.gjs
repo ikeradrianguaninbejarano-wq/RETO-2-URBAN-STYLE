@@ -16,11 +16,7 @@ import formatDate from 'frontend/helpers/format-date';
 import * as business from 'frontend/utils/business';
 import { restock } from 'frontend/utils/experience';
 import { printElement } from 'frontend/utils/print';
-
-const DIRECTIONS = [
-  ['SALIDA', 'Salida'],
-  ['ENTRADA', 'Entrada'],
-];
+import { kardexRows, adjustmentState } from 'frontend/utils/inventory';
 
 // Lotes, kardex, ajustes, mínimo de reposición y solicitud de reposición de una variante.
 export default class VariantDetail extends Component {
@@ -29,10 +25,31 @@ export default class VariantDetail extends Component {
   @tracked lot = null;
   @tracked direction = 'SALIDA';
   @tracked quantity = 1;
-  directions = DIRECTIONS;
 
   get kardex() {
     return this.pageData || this.args.kardex;
+  }
+
+  get kardexRows() {
+    return kardexRows(this.kardex.data);
+  }
+
+  // Un lote sin unidades solo admite entradas.
+  get directions() {
+    return this.lot?.balance > 0
+      ? [
+          ['SALIDA', 'Salida'],
+          ['ENTRADA', 'Entrada'],
+        ]
+      : [['ENTRADA', 'Entrada']];
+  }
+
+  get adjustment() {
+    return adjustmentState(this.lot?.balance, this.direction, this.quantity);
+  }
+
+  get maxQuantity() {
+    return this.direction === 'SALIDA' ? this.lot?.balance : 10000;
   }
 
   get v() {
@@ -56,13 +73,6 @@ export default class VariantDetail extends Component {
 
   get kPages() {
     return Math.max(1, this.kp.totalPages);
-  }
-
-  get preview() {
-    if (!this.lot) return 0;
-    const change =
-      this.direction === 'ENTRADA' ? this.quantity : -this.quantity;
-    return Number(this.lot.balance) + change;
   }
 
   async loadKardex(page) {
@@ -89,8 +99,9 @@ export default class VariantDetail extends Component {
   }
 
   @action adjust(lot) {
-    this.lot = { id: lot.cod_lote, balance: Number(lot.cantidad_disponible) };
-    this.direction = 'SALIDA';
+    const balance = Math.max(0, Number(lot.cantidad_disponible) || 0);
+    this.lot = { id: lot.cod_lote, balance };
+    this.direction = balance > 0 ? 'SALIDA' : 'ENTRADA';
     this.quantity = 1;
     Promise.resolve().then(() =>
       document
@@ -107,7 +118,7 @@ export default class VariantDetail extends Component {
   }
 
   @action exportKardex() {
-    this.workspace.downloadCsv(this.kardex.data, 'inventario');
+    this.workspace.downloadCsv(this.kardexRows, 'kardex');
   }
 
   @action printKardex() {
@@ -136,6 +147,7 @@ export default class VariantDetail extends Component {
   }
 
   @action async saveAdjustment(values) {
+    if (this.adjustment.error) throw new Error(this.adjustment.error);
     await this.workspace.perform('adjust', values, [], (operationKey) =>
       business.send('/ajustes', {
         operationKey,
@@ -184,24 +196,30 @@ export default class VariantDetail extends Component {
     <div class="ux-detail-grid">
       <div>
         <section class="ux-card" id="stock">
-          <h2>Lotes</h2>
+          <h2>Ingresos de mercadería (lotes)</h2>
+          <p class="ux-muted">Cada lote corresponde a una recepción de compra.
+            Las unidades disponibles son la suma de todos los lotes.</p>
           {{#if @lots.data.length}}
             <div class="ux-table">
               <table>
-                <thead><tr><th>Lote</th><th>Entrada</th><th>Condición</th><th
-                    >Unidades</th><th>Acción</th></tr></thead>
+                <thead><tr><th>Unidades disponibles</th><th>Lote</th><th
+                    >Entrada</th><th>Condición</th><th>Acción</th></tr></thead>
                 <tbody>
                   {{#each @lots.data as |l|}}
                     <tr>
-                      <td>{{l.codigo}}<small>#{{l.cod_lote}}</small></td>
+                      <td><strong>{{l.cantidad_disponible}}</strong></td>
+                      <td>{{l.codigo}}</td>
                       <td>{{formatDate l.fecha_entrada}}</td>
                       <td><UxBadge @value={{l.condicion}} /></td>
-                      <td>{{l.cantidad_disponible}}</td>
                       <td><button
                           type="button"
                           class="ux-link"
                           {{on "click" (fn this.adjust l)}}
-                        >Ajustar</button></td>
+                        >{{if
+                            (hasUnits l)
+                            "Ajustar"
+                            "Registrar entrada"
+                          }}</button></td>
                     </tr>
                   {{/each}}
                 </tbody>
@@ -233,7 +251,7 @@ export default class VariantDetail extends Component {
           </div>
           <div id="kardex-print">
             <DataTable
-              @rows={{this.kardex.data}}
+              @rows={{this.kardexRows}}
               @caption="Últimos movimientos"
             />
           </div>
@@ -261,6 +279,7 @@ export default class VariantDetail extends Component {
               @op="adjust"
               @title="Ajuste del lote #{{this.lot.id}}"
               @button="Registrar ajuste"
+              @disabled={{if this.adjustment.error true false}}
               @onSubmit={{this.saveAdjustment}}
               {{on "input" this.previewInput}}
             >
@@ -272,7 +291,7 @@ export default class VariantDetail extends Component {
                 @name="direction"
                 @label="Movimiento"
                 @options={{this.directions}}
-                @value="SALIDA"
+                @value={{this.direction}}
                 @noEmpty={{true}}
               />
               <UxField
@@ -281,15 +300,25 @@ export default class VariantDetail extends Component {
                 @type="number"
                 @value="1"
                 min="1"
+                max={{this.maxQuantity}}
+                step="1"
                 required
+                aria-invalid={{if this.adjustment.error "true" "false"}}
               />
               <UxSelect
                 @name="reasonId"
                 @label="Motivo"
                 @options={{this.motives}}
               />
-              <UxNote />
-              <p class="ux-wide">Saldo resultante: {{this.preview}}</p>
+              <UxNote @label="Detalle u observación" />
+              <p class="ux-wide">Saldo resultante:
+                <strong>{{this.adjustment.result}}</strong></p>
+              {{#if this.adjustment.error}}
+                <p
+                  class="ux-wide field-error"
+                  role="alert"
+                >{{this.adjustment.error}}</p>
+              {{/if}}
             </UxForm>
           {{/if}}
         </div>
@@ -338,6 +367,9 @@ export default class VariantDetail extends Component {
   </template>
 }
 
+function hasUnits(lot) {
+  return Number(lot.cantidad_disponible) > 0;
+}
 function lte(a, b) {
   return a <= b;
 }
