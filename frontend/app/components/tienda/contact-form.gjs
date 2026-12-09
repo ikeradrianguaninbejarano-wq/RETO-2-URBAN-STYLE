@@ -21,6 +21,8 @@ export default class ContactForm extends Component {
   @tracked errors = {};
   @tracked busy = false;
   @tracked key = 0;
+  // Confirmación local: vive solo en este formulario y desaparece al cambiar de página.
+  @tracked sent = '';
 
   get subjects() {
     return SUBJECTS;
@@ -46,6 +48,7 @@ export default class ContactForm extends Component {
   }
 
   @action revalidate(event) {
+    this.sent = '';
     if (this.errors[event.target.name]) this.check(event.target);
   }
 
@@ -59,6 +62,7 @@ export default class ContactForm extends Component {
       return;
     }
     this.busy = true;
+    this.sent = '';
     try {
       const data = Object.fromEntries(new FormData(form));
       const result = this.customer
@@ -76,9 +80,7 @@ export default class ContactForm extends Component {
       form.reset();
       this.errors = {};
       this.key++;
-      this.feedback.show(
-        `Consulta recibida por la tienda, referencia ${String(result.id).slice(0, 8)}. No se ha enviado un correo.`,
-      );
+      this.sent = confirmation(result.id);
     } catch (error) {
       const errors = { ...this.errors };
       for (const detail of error.detalles || [])
@@ -182,9 +184,15 @@ export default class ContactForm extends Component {
       <button class="button dark" type="submit" disabled={{this.busy}}>ENVIAR
         MENSAJE
         <Icon @name="3463f" /></button>
+      {{#if this.sent}}
+        <p class="form-result" id="contact-sent" role="status">{{this.sent}}</p>
+      {{/if}}
       <p id="message-help" class="small muted">* Campos obligatorios. Entre 10 y
-        1000 caracteres. La consulta se envía a la tienda; no se envía un correo
-        automático.</p>
+        1000 caracteres. Te responderemos pronto.</p>
     </form>
   </template>
+}
+
+export function confirmation(id) {
+  return `¡Gracias! Recibimos tu consulta (referencia N.º ${String(id).slice(0, 8)}). Te responderemos pronto.`;
 }
