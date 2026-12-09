@@ -3,6 +3,7 @@ import { service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { on } from '@ember/modifier';
+import { fn } from '@ember/helper';
 import { LinkTo } from '@ember/routing';
 import ModuleHeading from 'frontend/components/admin/module-heading';
 import UxForm from 'frontend/components/ui/ux-form';
@@ -38,6 +39,8 @@ export default class OrderDetail extends Component {
   @service workspace;
   @service session;
   @tracked invoice = null;
+  // Líneas marcadas en la lista de preparación (código de variante del detalle).
+  @tracked checked = [];
   conditions = CONDITIONS;
 
   get r() {
@@ -97,12 +100,48 @@ export default class OrderDetail extends Component {
     );
   }
 
-  // La lista de preparación solo tiene sentido antes del despacho.
+  // Lista de preparación: con casillas mientras el pedido está confirmado y sin preparar;
+  // después, como lista ya revisada; desde ENTREGADO (o cancelado) no se muestra.
   get showPreparation() {
+    return this.paid && !this.isFinal;
+  }
+
+  get checklistEditable() {
+    return this.showPreparation && this.deliveryState === 'PENDIENTE';
+  }
+
+  get checkedCount() {
+    return this.r.items.filter((l) => this.checked.includes(l.codVariante))
+      .length;
+  }
+
+  get allChecked() {
+    return this.r.items.length > 0 && this.checkedCount === this.r.items.length;
+  }
+
+  // "Marcar preparado" queda deshabilitado hasta revisar todas las prendas.
+  get deliveryBlocked() {
+    return this.next === 'PREPARADA' && !this.allChecked;
+  }
+
+  isChecked = (id) => this.checked.includes(id);
+
+  @action toggleLine(id, event) {
+    this.checked = event.target.checked
+      ? [...new Set([...this.checked, id])]
+      : this.checked.filter((x) => x !== id);
+  }
+
+  // Etapa de entrega en texto: "PENDIENTE" significa "por preparar", no pago pendiente.
+  get deliveryStateText() {
     return (
-      this.paid &&
-      !this.isFinal &&
-      ['PENDIENTE', 'PREPARADA'].includes(this.deliveryState)
+      {
+        PENDIENTE: 'Por preparar',
+        PREPARADA: 'Preparado',
+        ENVIADA: 'Enviado',
+        ENTREGADA: 'Entregado',
+        CANCELADA: 'Cancelado',
+      }[this.deliveryState] || 'Sin datos de entrega'
     );
   }
 
@@ -140,7 +179,7 @@ export default class OrderDetail extends Component {
 
   get deliveryHint() {
     return this.next === 'PREPARADA'
-      ? 'Revisa las prendas de la lista antes de continuar.'
+      ? 'Marca cada prenda de la lista de preparación antes de continuar.'
       : 'El inventario ya fue descontado al confirmar el pago.';
   }
 
@@ -164,13 +203,16 @@ export default class OrderDetail extends Component {
   }
 
   @action async delivery(values) {
+    if (this.deliveryBlocked) throw new Error('Faltan prendas por revisar');
+    const checked =
+      values.status === 'PREPARADA' ? { checked: [...this.checked] } : {};
     const carrier = values.carrier
       ? { carrier: values.carrier, tracking: values.tracking }
       : {};
     await this.workspace.perform('delivery', values, [], () =>
       business.send(
         `/pedidos/${this.id}/entrega`,
-        { status: values.status, ...carrier },
+        { status: values.status, ...carrier, ...checked },
         'put',
       ),
     );
@@ -249,18 +291,38 @@ export default class OrderDetail extends Component {
         {{#if this.showPreparation}}
           <section class="ux-card">
             <h2>Preparación</h2>
-            {{#each this.r.items as |l|}}
-              <label class="ux-check"><input type="checkbox" />
-                {{l.cantidad}}
-                ×
-                {{l.descripcionProducto}}
-                ·
-                {{l.tallaVendida}}
-                /
-                {{l.colorVendido}}</label>
-            {{/each}}
-            <p class="ux-muted">Lista de apoyo para revisar el paquete, no
-              modifica el stock.</p>
+            {{#if this.checklistEditable}}
+              {{#each this.r.items as |l|}}
+                <label class="ux-check"><input
+                    type="checkbox"
+                    checked={{this.isChecked l.codVariante}}
+                    {{on "change" (fn this.toggleLine l.codVariante)}}
+                  />
+                  {{l.cantidad}}
+                  ×
+                  {{l.descripcionProducto}}
+                  ·
+                  {{l.tallaVendida}}
+                  /
+                  {{l.colorVendido}}</label>
+              {{/each}}
+              <p class="ux-muted">Marca cada prenda al colocarla en el paquete.
+                Es obligatorio antes de marcar el pedido como preparado.</p>
+            {{else}}
+              <ul>
+                {{#each this.r.items as |l|}}
+                  <li>✓
+                    {{l.cantidad}}
+                    ×
+                    {{l.descripcionProducto}}
+                    ·
+                    {{l.tallaVendida}}
+                    /
+                    {{l.colorVendido}}</li>
+                {{/each}}
+              </ul>
+              <p class="ux-muted">Lista revisada al preparar el pedido.</p>
+            {{/if}}
           </section>
         {{/if}}
         {{#if this.showDelivery}}
@@ -268,6 +330,7 @@ export default class OrderDetail extends Component {
             @op="delivery"
             @title={{this.deliveryTitle}}
             @button={{this.deliveryButton}}
+            @disabled={{this.deliveryBlocked}}
             @onSubmit={{this.delivery}}
           >
             <input type="hidden" name="id" value={{this.id}} />
@@ -275,6 +338,13 @@ export default class OrderDetail extends Component {
             <p class="ux-wide">Siguiente paso:
               <strong>{{stateLabel this.next}}</strong>.
               {{this.deliveryHint}}</p>
+            {{#if this.deliveryBlocked}}
+              <p class="ux-wide field-error" role="status">Marca todas las
+                prendas para continuar ({{this.checkedCount}}
+                de
+                {{this.r.items.length}}
+                revisadas)</p>
+            {{/if}}
             {{#if (eq this.next "ENVIADA")}}
               <UxSelect
                 @name="carrier"
@@ -386,7 +456,8 @@ export default class OrderDetail extends Component {
               this.s.direccionEntrega
               "Dirección pendiente"
             }}</p>
-          <UxBadge @value={{this.r.delivery.estadoEntrega}} />
+          <p>Pedido: <UxBadge @value={{this.r.status}} /></p>
+          <p>Entrega: <strong>{{this.deliveryStateText}}</strong></p>
           {{#if this.r.delivery.numeroGuia}}
             <p>{{this.r.delivery.transportista}}<br />Guía:
               {{this.r.delivery.numeroGuia}}</p>

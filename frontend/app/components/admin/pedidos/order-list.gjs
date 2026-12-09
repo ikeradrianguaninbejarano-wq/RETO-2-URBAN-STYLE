@@ -86,7 +86,10 @@ export default class OrderList extends Component {
                       r.paymentMethod.name
                       "Sin selección"
                     }}</small></td>
-                <td><UxBadge @value={{r.deliveryStatus}} /></td>
+                <td><UxBadge
+                    @value={{r.deliveryStatus}}
+                    @delivery={{true}}
+                  /></td>
                 <td><button
                     class="ux-link"
                     type="button"

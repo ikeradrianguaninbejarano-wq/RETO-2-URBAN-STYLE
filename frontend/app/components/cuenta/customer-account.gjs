@@ -245,7 +245,10 @@ export default class CustomerAccount extends Component {
                         @value={{r.status}}
                       /><UxBadge @value={{r.paymentStatus}} />{{#if
                         r.showDelivery
-                      }}<UxBadge @value={{r.deliveryStatus}} />{{/if}}</div>
+                      }}<UxBadge
+                          @value={{r.deliveryStatus}}
+                          @delivery={{true}}
+                        />{{/if}}</div>
                     <div class="ux-order-items">
                       {{#each r.preview as |l|}}
                         <span>{{#if l.image}}<img
