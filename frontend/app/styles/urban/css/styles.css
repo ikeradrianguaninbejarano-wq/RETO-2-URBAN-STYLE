@@ -1,0 +1,11 @@
+/* Static entry point. Tailwind's compiled reset/utilities are still required (e.g. sr-only). */
+@import url('./base.css');
+@import url('./foundations.css');
+@import url('./components.css');
+@import url('./layout.css');
+@import url('./pages.css');
+@import url('./workspace.css');
+@import url('./shopping.css');
+@import url('./staff-layout.css');
+@import url('./experience.css');
+@import url('./customer-ux.css');

@@ -1,0 +1,8 @@
+# unconventional files
+/blueprints/*/files/
+
+# compiled output
+/dist/
+
+# CSS original de Urban Style (copiado tal cual del proyecto anterior)
+app/styles/urban/

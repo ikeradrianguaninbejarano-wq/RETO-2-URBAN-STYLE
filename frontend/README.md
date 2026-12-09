@@ -1,35 +1,85 @@
-# Urban Style — frontend ampliado
+# Urban Style · Frontend en Ember
 
-Paneles personalizados: entrar con una cuenta de personal abre panel.html con tareas y navegación propias de administración, pedidos o inventario. Cada acceso abre directamente su módulo de negocio. Mi cuenta ofrece pedidos, facturas propias y solicitudes; el personal tiene un acceso separado a su espacio de trabajo. Facturación permite emitir un documento de pedido confirmado, consultar sus tarjetas e imprimir/guardar PDF. Detalles y pruebas en el backend hermano: server/docs/INTERFACES_ROLES_Y_FACTURACION.md.
+Migración completa del frontend de Urban Style (HTML + JavaScript con modelos, vistas y
+controladores) a **Ember 7 (Octane, componentes `.gjs`, Embroider + Vite)**. Se conservan todas las
+páginas, funciones y el diseño original; **Bootstrap 5** se incorpora como capa base de estilos.
 
-Se conserva el diseño de la tienda y se añaden operaciones por rol, facturación académica e impresión, solicitudes y consulta de respuestas.
+## Cómo ejecutarlo
 
-## Ejecutar
+```bash
+cd frontend
+npm ci          # solo la primera vez
+npm start       # http://localhost:4200
+```
 
-Abrir una terminal en `frontend`, ejecutar `npm start` y entrar a http://localhost:5500. Requiere Node.js 20.19 o superior, sin instalar dependencias del frontend. También puede utilizarse Live Server con puerto 5500. Iniciar previamente el backend en http://localhost:5050.
+El backend debe estar encendido (por defecto `http://localhost:5050/api/v1`). No se abre con
+Live Server: Ember compila la aplicación.
 
-La URL de la API se configura en models/config.js. No contiene credenciales de PostgreSQL. No abrir los HTML con file://.
+| Comando | Qué hace |
+| --- | --- |
+| `npm start` | Servidor de desarrollo |
+| `npm run build` | Versión optimizada en `dist/` |
+| `npm test` | Pruebas QUnit (unitarias, integración y aceptación) |
+| `npm run lint` | ESLint, ember-template-lint, Stylelint y Prettier |
 
-## Accesos
+Variables de entorno al construir: `API_URL` (URL de la API) y `ROOT_URL` (carpeta de publicación,
+por ejemplo `/UrbanStyle-frontend/` en GitHub Pages).
 
-El inicio muestra login/registro de cliente, catálogo público y enlace de acceso al personal. Cada cuenta recibe su panel según los roles almacenados en la base. El registro público nunca crea administradores.
+## Funcionalidad migrada
 
-En panel.html se mantienen productos y usuarios de la versión anterior. El enlace Operaciones abre negocio.html, con módulos según permisos. Los clientes consultan pedidos, factura y respuestas desde Mi cuenta. Un pedido pendiente puede cancelarse desde su consulta.
+**Tienda:** inicio, catálogo con categorías, búsqueda, filtros por talla/color/precio, orden,
+favoritos y paginación; vista rápida; galería con ampliación; ficha de producto; bolsa lateral y
+página de bolsa (cantidades, cambio de talla/color, deshacer, cupones, envío gratis); checkout en
+tres pasos con tarjeta de prueba o transferencia; pedido con seguimiento, pago pendiente, factura,
+ayuda y cancelación; Mi cuenta (pedidos, facturas, tarjetas, consultas, datos y contraseña);
+nosotros, contacto y ayuda.
 
-Las facturas se guardan en la base, se consultan desde Facturación o desde el propio pedido del cliente. Imprimir / guardar PDF usa el diálogo del navegador. Son documentos académicos sin validez tributaria.
+**Panel del personal (según el rol):** Mi espacio con pendientes, pedidos y entregas, productos,
+inventario y kardex, compras y recepciones, devoluciones, facturación, solicitudes, catálogos y
+proveedores, promociones, clientes y personal, reportes, auditoría y consulta de tablas.
 
-Las consultas del formulario Contacto llegan a la bandeja del área correspondiente. El cliente debe usar el correo de su cuenta para ver las respuestas. Las notificaciones son internas, no se simula un correo electrónico enviado.
+Roles (mismos nombres que en la base de datos): `admin`, `gestor_pedidos`, `inventario`, `user`.
 
-## Arquitectura y seguridad
+## Estructura del framework
 
-models consume la API y conserva estado; views genera la interfaz con valores escapados; controllers maneja eventos; assets mantiene los estilos e imágenes originales. Los permisos visuales acompañan los controles reales del backend. La compra requiere login y los errores de red, 401, 403 y conflictos se muestran con mensajes accesibles.
+```text
+app/
+├── router.js            mapa de rutas: tienda, cliente/* y admin/* (URL con #/)
+├── routes/              cargan datos y protegen el acceso (beforeModel)
+│   ├── cliente/         login, checkout, mi-cuenta, pedido
+│   └── admin/           module.js (base común) + un archivo por módulo del panel
+├── controllers/         parámetros de la URL (filtros, página, ?id= del registro abierto)
+├── templates/           una plantilla .gjs por página
+├── components/
+│   ├── layout/          encabezado de la tienda, panel lateral del personal, pie, mensajes
+│   ├── ui/              piezas reutilizables: tablas, paginación, formularios, insignias, iconos
+│   ├── tienda/          catálogo, tarjetas, bolsa, cupón, checkout, galería, contacto
+│   ├── cuenta/          login, mi cuenta, pedido, facturas, tarjetas, consultas
+│   └── admin/           pedidos, productos, inventario, compras, devoluciones y formularios
+├── services/            estado compartido: session, cart, favorites, shop, feedback, workspace
+├── helpers/             money, format-date, state-label, badge-tone, asset, eq, list…
+├── modifiers/           modal-dialog, focus-on, body-class
+├── utils/               lógica sin interfaz (antes "models"): api, validación, carrito, precios…
+└── styles/              bootstrap.css (capa) + urban/ (CSS y fuentes originales) + app.css
+tests/                   unit/ · integration/ · acceptance/
+```
 
-La bolsa conserva localStorage y la sesión usa sessionStorage, con vencimiento. Los importes finales, descuentos, stock e impuestos se validan en servidor. Los precios de catálogo recibidos de la API ya incluyen IVA, no debe sumarse nuevamente.
+Equivalencias con el proyecto anterior: `models/*.model.js` → `utils/`, `views/*.view.js` →
+`components/`, `controllers/*.controller.js` → `routes/`, `controllers/` y acciones de los
+componentes, páginas `.html` → `templates/`.
 
-Se verificaron las cuatro interfaces y una vista móvil de 390 px con Chrome sin errores de JavaScript en el recorrido realizado. La guía completa y las evidencias del backend están en server/docs dentro del otro ZIP.
+## Seguridad (OWASP)
 
-## Revisión de arquitectura del 26 de noviembre de 2026
+| Riesgo | Medida |
+| --- | --- |
+| A01 Control de acceso | Rutas protegidas con sesión y permisos por rol; el personal solo abre sus módulos y el servidor vuelve a validar |
+| A03 Inyección / XSS | Las plantillas Glimmer escapan todo el texto; validación de formularios; CSV protegido contra fórmulas |
+| A07 Autenticación | JWT en `sessionStorage` con caducidad; 401 cierra la sesión; contraseñas de 8 a 72 bytes |
+| A04 Diseño seguro | Claves de reintento para pedidos, pagos y operaciones de stock: no se duplican si se pierde la respuesta |
+| A05 Configuración | La URL de la API se define al construir; redirecciones solo a páginas propias |
 
-Se separaron las plantillas HTML de los controladores, la conversión monetaria y CSV en un modelo de datos, y la impresión en un controlador pequeño. Pedidos, comprobantes, borradores y reintentos de operaciones se aíslan por cuenta. Una respuesta 401 atrasada no cierra otra sesión. No se cambiaron la identidad visual, las fotografías ni las reglas de inventario.
+## Pruebas
 
-Comprobar con npm run check y npm test: 55 módulos MVC/imports/recursos y cuatro pruebas enfocadas sin nuevas dependencias. tests/browser-architecture.mjs requiere Playwright externo mediante PLAYWRIGHT_MODULE y una base local urban_backend_auth_* preparada con las tres suites del backend y ALLOW_INTEGRATION_TESTS=true. Arranca su backend de prueba en 5053; no escribe en BDDProductos. Se comprobaron cuatro roles y anchos 320/390/768/1440 sin overflow ni errores JavaScript. El informe completo está en el backend hermano, server/docs/ARQUITECTURA_Y_ADAPTACION.md.
+- **Unitarias:** validación, carrito, filtros del catálogo, roles y menú, importes, CSV, helpers y servicios.
+- **Integración:** selector de talla/color y paginación del panel.
+- **Aceptación:** rutas privadas redirigen al login correcto y página no encontrada.

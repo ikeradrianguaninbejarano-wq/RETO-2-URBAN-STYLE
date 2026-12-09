@@ -1,0 +1,29 @@
+# Sitio estático de Render (gratis). En Render: New > Blueprint > este repositorio.
+# Después, en el servicio, define API_URL con la URL de la API publicada.
+services:
+  - type: web
+    name: urban-style-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: API_URL
+        sync: false
+      - key: ROOT_URL
+        value: /
+      - key: NODE_VERSION
+        value: '22'
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

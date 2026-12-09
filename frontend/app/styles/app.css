@@ -1,0 +1,9 @@
+/* Ajustes mínimos para convivir con Bootstrap 5: el diseño original de Urban Style manda. */
+a {
+  color: inherit;
+}
+
+/* Grupo de campos que no altera la grilla del formulario (pagos demo deshabilitados). */
+.ux-form fieldset.ux-contents {
+  display: contents;
+}

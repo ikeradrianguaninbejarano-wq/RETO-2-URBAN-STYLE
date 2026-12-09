@@ -1,3 +1,0 @@
-import { escape as e } from './format.js';
-import { transferAccount } from '../models/store-payment.js';
-export function bankDetails(bank=transferAccount) { return `<section class="bank-details"><h3>Datos para tu transferencia</h3><dl><div><dt>Banco</dt><dd>${e(bank.bank)}</dd></div><div><dt>Titular</dt><dd>${e(bank.holder)}</dd></div><div><dt>Tipo de cuenta</dt><dd>${e(bank.type)}</dd></div><div><dt>Número de cuenta</dt><dd><strong>${e(bank.account)}</strong></dd></div></dl><p>Usa el importe del pedido y registra la referencia del comprobante para completar la transferencia de demostración.</p></section>`; }
