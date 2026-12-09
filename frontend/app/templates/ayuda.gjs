@@ -16,16 +16,20 @@ const reveal = modifier((element, [open]) => {
     <h1>COMPRA CON CLARIDAD.</h1>
     <details open><summary>¿Cómo hago un pedido?</summary><p>Abre el
         <LinkTo @route="catalogo">catálogo</LinkTo>, elige una prenda y talla y
-        añade a la bolsa. Revisa las cantidades y el total, completa tus datos y
-        registra el pedido pendiente de pago. Guarda el código privado que
-        aparece al terminar.</p></details>
+        añade a la bolsa. Revisa las cantidades y el total, completa tus datos
+        de entrega y elige cómo pagar (tarjeta de demostración o transferencia
+        con la referencia del comprobante). Al finalizar, el pago se confirma y
+        tu pedido queda confirmado. Guarda el código privado que aparece al
+        terminar.</p></details>
     <details
       id="envios"
       open={{eq @controller.seccion "envios"}}
       {{reveal (eq @controller.seccion "envios")}}
-    ><summary>Envíos y devoluciones</summary><p>Envío: 5 USD, gratuito desde 100
-        USD en prendas con IVA después de descuentos. El retiro no tiene costo
-        de envío. Registrar el pedido no realiza un cobro ni reserva stock. La
+    ><summary>Envíos y devoluciones</summary><p>La tienda es solo online con
+        entrega a domicilio. Envío gratis en compras desde 100 USD (después de
+        descuentos). Si tu compra es menor, el envío cuesta 5 USD. Tu pedido se
+        confirma al completar el pago: en ese momento se registra el cobro
+        (simulado, sin dinero real) y se descuentan las prendas del stock. La
         política de 30 días forma parte del diseño; el prototipo permite guardar
         una consulta, sin procesar devoluciones.</p></details>
     <details

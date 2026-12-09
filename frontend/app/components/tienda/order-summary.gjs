@@ -25,10 +25,6 @@ export default class OrderSummary extends Component {
     }));
   }
 
-  get pickup() {
-    return this.args.deliveryMode === 'RETIRO';
-  }
-
   get hasTax() {
     return Number.isSafeInteger(this.args.amounts.tax);
   }
@@ -69,20 +65,13 @@ export default class OrderSummary extends Component {
             @amounts.subtotal
           }}</span></p>
     {{/if}}
-    <p class="summary-line"><span>{{if
-          this.pickup
-          "Retiro en tienda"
-          "Envío"
-        }}</span>
+    <p class="summary-line"><span>Envío a domicilio</span>
       <span class={{if (eq @amounts.shipping 0) "shipping-free"}}>{{#if
           (eq @amounts.shipping 0)
         }}GRATUITO{{else}}{{money @amounts.shipping}}{{/if}}</span>
     </p>
-    <p class="small">{{if
-        this.pickup
-        "Retiro en tienda sin costo de envío."
-        "Envío gratis desde 100 USD después de descuentos. Por debajo: 5 USD."
-      }}</p>
+    <p class="small">Envío gratis en compras desde 100 USD (después de
+      descuentos). Si tu compra es menor, el envío cuesta 5 USD.</p>
     <p class="summary-line total-line"><span>Total</span><span
         data-order-total={{@amounts.total}}
       >{{money @amounts.total}}</span></p>
@@ -93,6 +82,6 @@ export default class OrderSummary extends Component {
         <Icon @name="81003" /></LinkTo>
     {{/if}}
     <p class="summary-lock"><Icon @name="d5407" />
-      Pedido pendiente de pago; sin reserva de stock</p>
+      Tu pedido se confirma al completar el pago.</p>
   </template>
 }

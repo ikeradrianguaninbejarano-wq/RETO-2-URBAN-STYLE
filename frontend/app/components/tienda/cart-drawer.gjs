@@ -196,8 +196,8 @@ export default class CartDrawer extends Component {
                 {{/if}}
                 <p class="small muted">Revisa tus prendas antes de elegir
                   entrega y pago.</p>
-                <p class="small muted">Precios con IVA incluido · Pedido
-                  pendiente de pago</p>
+                <p class="small muted">Precios con IVA incluido · Tu pedido se
+                  confirma al completar el pago.</p>
               </div>
             {{/if}}
           {{else}}

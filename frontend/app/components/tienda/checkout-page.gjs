@@ -572,11 +572,7 @@ export default class CheckoutPage extends Component {
               <p>Tu bolsa está vacía o tiene prendas sin stock.</p>
               <LinkTo @route="carrito">Revisar la bolsa</LinkTo>
             {{else if this.amounts}}
-              <OrderSummary
-                @rows={{this.rows}}
-                @amounts={{this.amounts}}
-                @deliveryMode="ENVIO"
-              />
+              <OrderSummary @rows={{this.rows}} @amounts={{this.amounts}} />
             {{else}}
               {{this.summaryText}}
             {{/if}}

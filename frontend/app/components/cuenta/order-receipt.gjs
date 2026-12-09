@@ -3,7 +3,8 @@ import money from 'frontend/helpers/money';
 
 const METHOD_NAMES = {
   TRANSFERENCIA: 'Transferencia bancaria',
-  EFECTIVO: 'Efectivo al retirar en tienda',
+  TARJETA: 'Tarjeta (demostración)',
+  EFECTIVO: 'Efectivo (pedido histórico)',
 };
 
 // Comprobante de un pedido registrado (artículos, importes y código privado).
