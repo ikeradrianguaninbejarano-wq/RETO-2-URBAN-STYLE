@@ -7,6 +7,7 @@ import { fn } from '@ember/helper';
 import { LinkTo } from '@ember/routing';
 import { modifier } from 'ember-modifier';
 import focusOn from 'frontend/modifiers/focus-on';
+import fieldRule from 'frontend/modifiers/field-rule';
 import FieldError from 'frontend/components/ui/field-error';
 import CardWallet from 'frontend/components/cuenta/card-wallet';
 import TransferFields from 'frontend/components/cuenta/transfer-fields';
@@ -395,10 +396,10 @@ export default class CheckoutPage extends Component {
                   id="name"
                   name="name"
                   autocomplete="name"
-                  minlength="3"
                   maxlength="80"
                   required
                   value={{this.draft.name}}
+                  {{fieldRule "name"}}
                   aria-invalid={{this.invalid "name"}}
                   aria-describedby="name-error"
                   {{on "blur" this.validate}}
@@ -427,11 +428,10 @@ export default class CheckoutPage extends Component {
                 name="phone"
                 type="tel"
                 autocomplete="tel"
-                minlength="7"
-                maxlength="30"
-                pattern="[+0-9 \(\)\-]{7,30}"
+                placeholder="09XXXXXXXX"
                 required
                 value={{this.draft.phone}}
+                {{fieldRule "phone"}}
                 aria-invalid={{this.invalid "phone"}}
                 aria-describedby="phone-error"
                 {{on "blur" this.validate}}
@@ -440,14 +440,13 @@ export default class CheckoutPage extends Component {
                 @message={{this.errors.phone}}
               /></div>
             <input type="hidden" name="deliveryMode" value="ENVIO" />
-            <div class="field"><label for="identification">Cédula, RUC o
-                identificación del comprador</label><input
+            <div class="field"><label for="identification">Cédula (10 dígitos) o
+                RUC (13 dígitos) del comprador</label><input
                 id="identification"
                 name="identification"
-                pattern="[A-Za-z0-9\-]{5,30}"
-                maxlength="30"
                 required
                 value={{this.draft.identification}}
+                {{fieldRule "identification"}}
                 aria-invalid={{this.invalid "identification"}}
                 aria-describedby="identification-error"
                 {{on "blur" this.validate}}

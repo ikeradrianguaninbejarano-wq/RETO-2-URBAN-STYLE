@@ -6,6 +6,7 @@ import { pageTitle } from 'ember-page-title';
 import WorkspaceBack from 'frontend/components/admin/workspace-back';
 import ModuleHeading from 'frontend/components/admin/module-heading';
 import BusinessForm from 'frontend/components/admin/business-form';
+import fieldRule from 'frontend/modifiers/field-rule';
 import * as business from 'frontend/utils/business';
 
 const SUPPLIER_FIELDS = {
@@ -107,11 +108,16 @@ export default class AdminCatalogos extends Component {
         <label>Nombre<input
             name="name"
             type="text"
-            minlength="2"
             maxlength="150"
             required
+            {{fieldRule "company"}}
           /></label>
-        <label>Teléfono<input name="phone" maxlength="30" /></label>
+        <label>Teléfono<input
+            name="phone"
+            type="tel"
+            placeholder="09XXXXXXXX"
+            {{fieldRule "phone"}}
+          /></label>
         <label>Correo<input name="email" type="email" maxlength="150" /></label>
         <label>Dirección<input name="address" maxlength="300" /></label>
       </BusinessForm>

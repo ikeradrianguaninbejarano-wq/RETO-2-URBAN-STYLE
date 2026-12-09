@@ -4,6 +4,7 @@ import { action } from '@ember/object';
 import { LinkTo } from '@ember/routing';
 import UxForm from 'frontend/components/ui/ux-form';
 import UxField from 'frontend/components/ui/ux-field';
+import fieldRule from 'frontend/modifiers/field-rule';
 import stateLabel from 'frontend/helpers/state-label';
 import * as experience from 'frontend/utils/experience';
 import { currentUser } from 'frontend/utils/auth';
@@ -59,14 +60,15 @@ export default class ProfileForms extends Component {
           @name="name"
           @value={{@user.name}}
           required
-          minlength="2"
-          maxlength="100"
+          maxlength="80"
+          {{fieldRule "name"}}
         />
         <UxField
           @label="Apellidos"
           @name="lastName"
           @value={{@user.lastName}}
-          maxlength="100"
+          maxlength="80"
+          {{fieldRule "lastName"}}
         />
         <UxField
           @label="Teléfono"
@@ -74,14 +76,14 @@ export default class ProfileForms extends Component {
           @type="tel"
           @value={{@user.phone}}
           required
-          pattern="[+0-9 \(\)\-]{7,30}"
+          placeholder="09XXXXXXXX"
+          {{fieldRule "phone"}}
         />
         <UxField
-          @label="Identificación"
+          @label="Cédula (10 dígitos) o RUC (13 dígitos)"
           @name="identification"
           @value={{@user.identification}}
-          pattern="[A-Za-z0-9\-]{5,30}"
-          maxlength="30"
+          {{fieldRule "identification"}}
         />
         <p class="ux-muted ux-wide">Correo de acceso:
           {{@user.email}}. Los cambios de perfil no alteran comprobantes ya

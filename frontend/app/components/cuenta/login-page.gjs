@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { on } from '@ember/modifier';
 import { LinkTo } from '@ember/routing';
 import { modifier } from 'ember-modifier';
+import fieldRule from 'frontend/modifiers/field-rule';
 
 // Inicio de sesión y registro (clientes) o acceso del personal (@staff).
 export default class LoginPage extends Component {
@@ -42,6 +43,7 @@ export default class LoginPage extends Component {
     if (!form.reportValidity()) return null;
     const data = Object.fromEntries(new FormData(form));
     if (data.phone === '') delete data.phone;
+    if (data.lastName === '') delete data.lastName;
     if (new TextEncoder().encode(data.password).length > 72)
       throw new Error('La contraseña no puede superar los 72 bytes.');
     return data;
@@ -140,16 +142,17 @@ export default class LoginPage extends Component {
                 id="register-name"
                 name="name"
                 autocomplete="given-name"
-                minlength="2"
-                maxlength="100"
+                maxlength="80"
                 required
+                {{fieldRule "name"}}
               />
               <label for="register-last-name">Apellidos</label>
               <input
                 id="register-last-name"
                 name="lastName"
                 autocomplete="family-name"
-                maxlength="100"
+                maxlength="80"
+                {{fieldRule "lastName"}}
               />
               <label for="register-email">Correo electrónico</label>
               <input
@@ -166,8 +169,8 @@ export default class LoginPage extends Component {
                 name="phone"
                 type="tel"
                 autocomplete="tel"
-                minlength="7"
-                maxlength="30"
+                placeholder="09XXXXXXXX"
+                {{fieldRule "phone"}}
               />
               <label for="register-password">Contraseña</label>
               <input

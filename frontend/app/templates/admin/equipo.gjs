@@ -8,6 +8,7 @@ import WorkspaceBack from 'frontend/components/admin/workspace-back';
 import ModuleHeading from 'frontend/components/admin/module-heading';
 import FilterForm from 'frontend/components/admin/filter-form';
 import UxField from 'frontend/components/ui/ux-field';
+import fieldRule from 'frontend/modifiers/field-rule';
 import UxSelect from 'frontend/components/ui/ux-select';
 import UxPages from 'frontend/components/ui/ux-pages';
 import * as users from 'frontend/utils/users';
@@ -203,12 +204,17 @@ export default class AdminEquipo extends Component {
           <input
             id="staff-name"
             name="name"
-            minlength="2"
-            maxlength="100"
+            maxlength="80"
             required
+            {{fieldRule "name"}}
           />
           <label for="staff-last">Apellidos</label>
-          <input id="staff-last" name="lastName" maxlength="100" />
+          <input
+            id="staff-last"
+            name="lastName"
+            maxlength="80"
+            {{fieldRule "lastName"}}
+          />
           <label for="staff-email">Correo</label>
           <input
             id="staff-email"
