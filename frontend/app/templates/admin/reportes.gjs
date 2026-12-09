@@ -7,7 +7,6 @@ import { on } from '@ember/modifier';
 import { pageTitle } from 'ember-page-title';
 import WorkspaceBack from 'frontend/components/admin/workspace-back';
 import ModuleHeading from 'frontend/components/admin/module-heading';
-import FilterForm from 'frontend/components/admin/filter-form';
 import UxField from 'frontend/components/ui/ux-field';
 import DataTable from 'frontend/components/ui/data-table';
 import eq from 'frontend/helpers/eq';
@@ -19,6 +18,8 @@ import {
   promotionRows,
   belowMinimumRows,
   day,
+  defaultRange,
+  rangeError,
 } from 'frontend/utils/reports';
 
 const TABS = [
@@ -31,7 +32,9 @@ const TABS = [
 
 export default class AdminReportes extends Component {
   @service workspace;
+  @service router;
   @tracked tab = 'ventas';
+  @tracked rangeMessage = '';
   tabs = TABS;
 
   get d() {
@@ -93,6 +96,34 @@ export default class AdminReportes extends Component {
     return belowMinimumRows(this.d.inventory.below);
   }
 
+  // "Buscar": valida el rango y lo guarda en la URL (?from=&to=); la ruta vuelve a pedir
+  // los datos (refreshModel) y todas las pestañas usan el mismo resultado.
+  @action search(event) {
+    event.preventDefault();
+    const form = event.target;
+    const from = form.elements.from.value;
+    const to = form.elements.to.value;
+    this.rangeMessage = rangeError(from, to);
+    if (this.rangeMessage) return;
+    const current = this.router.currentRoute?.queryParams ?? {};
+    if ((current.from ?? '') === from && (current.to ?? '') === to)
+      this.router.refresh('admin.reportes');
+    else this.router.transitionTo({ queryParams: { from, to, page: 1 } });
+  }
+
+  // "Limpiar": vuelve a los últimos 30 días.
+  @action clear(event) {
+    const form = event.target.form;
+    const range = defaultRange();
+    form.elements.from.value = range.from;
+    form.elements.to.value = range.to;
+    this.rangeMessage = '';
+    const current = this.router.currentRoute?.queryParams ?? {};
+    if (current.from || current.to)
+      this.router.transitionTo({ queryParams: { from: '', to: '', page: 1 } });
+    else this.router.refresh('admin.reportes');
+  }
+
   @action select(tab, event) {
     event.preventDefault();
     this.tab = tab;
@@ -110,23 +141,40 @@ export default class AdminReportes extends Component {
         @title="Reportes"
         @description="Ventas, facturas, inventario y descuentos de la tienda en el rango de fechas elegido."
       />
-      <FilterForm
-        @onFilter={{@controller.filter}}
-        @onReset={{@controller.reset}}
+      <form
+        class="ux-filters"
+        data-ux-filter
+        aria-label="Rango de fechas del reporte"
+        {{on "submit" this.search}}
       >
         <UxField
           @label="Desde"
           @name="from"
           @type="date"
           @value={{this.d.range.from}}
+          aria-describedby="report-range-error"
         />
         <UxField
           @label="Hasta"
           @name="to"
           @type="date"
           @value={{this.d.range.to}}
+          aria-describedby="report-range-error"
         />
-      </FilterForm>
+        <button class="button" type="submit">Buscar</button>
+        <button
+          class="ux-secondary"
+          type="button"
+          {{on "click" this.clear}}
+        >Limpiar</button>
+      </form>
+      {{#if this.rangeMessage}}
+        <p
+          id="report-range-error"
+          class="field-error"
+          role="alert"
+        >{{this.rangeMessage}}</p>
+      {{/if}}
       <p class="ux-muted">{{this.rangeText}}. Solo cuentan los pedidos con pago
         confirmado. Sin fechas se muestran los últimos 30 días.</p>
       <nav class="ux-tabbar" aria-label="Secciones del reporte">

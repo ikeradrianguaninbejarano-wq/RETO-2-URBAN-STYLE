@@ -196,3 +196,27 @@ export const auditRows = (rows) =>
     'Registro afectado': recordLabel(r.record),
     Descripción: describe(r),
   }));
+
+// ----- Rango de fechas de los reportes (días de Ecuador, YYYY-MM-DD) -----
+const ecuadorDay = (date) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guayaquil',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+
+// Últimos 30 días hasta hoy (igual que el backend cuando no recibe fechas).
+export function defaultRange(now = new Date()) {
+  const to = ecuadorDay(now);
+  const from = new Date(Date.parse(to + 'T00:00:00Z') - 29 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  return { from, to };
+}
+
+// '' si el rango es válido; si "Desde" es mayor que "Hasta", el mensaje de error.
+export const rangeError = (from, to) =>
+  from && to && from > to
+    ? 'La fecha «Desde» no puede ser posterior a «Hasta».'
+    : '';

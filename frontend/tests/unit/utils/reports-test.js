@@ -4,6 +4,8 @@ import {
   userLabel,
   auditRows,
   invoiceRows,
+  defaultRange,
+  rangeError,
 } from 'frontend/utils/reports';
 
 module('Unit | Utils | reportes y auditoría', function () {
@@ -62,5 +64,16 @@ module('Unit | Utils | reportes y auditoría', function () {
     ]);
     assert.true(row.Fecha.startsWith('9'));
     assert.true(row.Total.includes('276'));
+  });
+
+  test('rango de fechas: Desde ≤ Hasta y últimos 30 días por defecto', function (assert) {
+    assert.strictEqual(rangeError('2026-01-01', '2026-01-31'), '');
+    assert.notStrictEqual(rangeError('2026-02-01', '2026-01-31'), '');
+    assert.strictEqual(rangeError('', '2026-01-31'), '');
+    // 9 dic 2026 a las 22:00 en Ecuador ya es 10 dic en UTC: el día sigue siendo el 9.
+    assert.deepEqual(defaultRange(new Date('2026-12-10T03:00:00Z')), {
+      from: '2026-11-10',
+      to: '2026-12-09',
+    });
   });
 });
