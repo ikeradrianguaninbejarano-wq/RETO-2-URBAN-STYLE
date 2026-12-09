@@ -11,10 +11,19 @@ import {
   removeCard,
   assertCardSession,
   validateCardFields,
+  cardErrors,
+  digitsOnly,
+  groupCardNumber,
+  holderChars,
+  expiryYears,
 } from 'frontend/utils/cards';
+import FieldError from 'frontend/components/ui/field-error';
+import eq from 'frontend/helpers/eq';
 import { session } from 'frontend/utils/session';
 
 const pad = (value) => String(value).padStart(2, '0');
+const MONTHS = Array.from({ length: 12 }, (_, i) => pad(i + 1));
+const EMPTY = { number: '', holder: '', month: '', year: '', securityCode: '' };
 
 // Tarjetas de prueba guardadas en la cuenta. Con @payment se elige una para pagar.
 export default class CardWallet extends Component {
@@ -25,6 +34,10 @@ export default class CardWallet extends Component {
   @tracked selected = null;
   @tracked busy = false;
   @tracked newOpen = false;
+  // Datos de la tarjeta nueva: el número se guarda solo con dígitos.
+  @tracked values = { ...EMPTY };
+  months = MONTHS;
+  years = expiryYears();
   owner = session()?.user.id;
   root = null;
 
@@ -69,29 +82,71 @@ export default class CardWallet extends Component {
 
   input = (name) => this.root.querySelector(`[name="${name}"]`);
 
+  get errors() {
+    return cardErrors(this.values);
+  }
+
+  get cardNumberText() {
+    return groupCardNumber(this.values.number);
+  }
+
+  // Deshabilita el botón mientras falte un dato o alguno tenga error.
+  get cannotSave() {
+    const full = cardErrors(this.values, { complete: true });
+    return this.busy || Object.values(full).some(Boolean);
+  }
+
+  updateField(field, value) {
+    this.values = { ...this.values, [field]: value };
+    this.status = '';
+  }
+
+  // Filtra en cada "input" (incluye pegar): es imposible ver una letra en el campo.
+  @action typeNumber(event) {
+    const digits = digitsOnly(event.target.value, 16);
+    event.target.value = groupCardNumber(digits);
+    this.updateField('number', digits);
+  }
+
+  @action typeHolder(event) {
+    const clean = holderChars(event.target.value).slice(0, 80);
+    if (clean !== event.target.value) event.target.value = clean;
+    this.updateField('holder', clean);
+  }
+
+  @action typeSecurity(event) {
+    const digits = digitsOnly(event.target.value, 3);
+    if (digits !== event.target.value) event.target.value = digits;
+    this.updateField('securityCode', digits);
+  }
+
+  @action chooseExpiry(field, event) {
+    this.updateField(field, event.target.value);
+  }
+
   @action choose(id) {
     this.selected = id;
     this.newOpen = false;
     const security = this.input('cardSecurityCode');
     if (security) security.value = '';
+    this.values = { ...this.values, securityCode: '' };
   }
 
   @action toggleNew(event) {
     this.newOpen = event.target.open;
+    if (this.newOpen) this.status = '';
   }
 
   @action async save() {
     try {
       assertCardSession(this.owner);
       const values = {
-        number: this.input('cardNumber').value,
-        holder: this.input('cardHolder').value,
-        month: this.input('cardMonth').value,
-        year: this.input('cardYear').value,
+        number: this.values.number,
+        holder: this.values.holder.trim(),
+        month: Number(this.values.month),
+        year: Number(this.values.year),
         securityCode: this.input('cardSecurityCode').value,
       };
-      if (!values.number || !values.holder || !values.month || !values.year)
-        throw Error('Completa número, titular y vencimiento de la tarjeta.');
       validateCardFields(values);
       this.busy = true;
       this.status = 'Guardando tarjeta…';
@@ -99,8 +154,13 @@ export default class CardWallet extends Component {
       await this.load(card.id);
       if (this.payment)
         this.input('cardSecurityCode').value = values.securityCode;
-      for (const name of ['cardNumber', 'cardHolder', 'cardMonth', 'cardYear'])
+      for (const name of ['cardNumber', 'cardHolder'])
         if (this.input(name)) this.input(name).value = '';
+      this.values = {
+        ...EMPTY,
+        securityCode: this.payment ? values.securityCode : '',
+      };
+      if (!this.payment) this.input('cardSecurityCode').value = '';
       this.status = 'Tarjeta guardada en tu cuenta.';
     } catch (error) {
       this.showError(error);
@@ -184,38 +244,65 @@ export default class CardWallet extends Component {
                   name="cardNumber"
                   inputmode="numeric"
                   autocomplete="off"
-                  minlength="16"
-                  maxlength="16"
-                  pattern="[0-9]{16}"
-                  placeholder="0000000000000000"
+                  maxlength="19"
+                  placeholder="0000 0000 0000 0000"
+                  value={{this.cardNumberText}}
+                  aria-invalid={{if this.errors.number "true" "false"}}
+                  aria-describedby="card-number-error"
+                  {{on "input" this.typeNumber}}
                 /></label>
+              <FieldError
+                @id="card-number-error"
+                @message={{this.errors.number}}
+              />
               <label>Nombre del titular<input
                   name="cardHolder"
                   autocomplete="cc-name"
-                  maxlength="100"
+                  maxlength="80"
                   placeholder="Como aparece en la tarjeta"
+                  aria-invalid={{if this.errors.holder "true" "false"}}
+                  aria-describedby="card-holder-error"
+                  {{on "input" this.typeHolder}}
                 /></label>
+              <FieldError
+                @id="card-holder-error"
+                @message={{this.errors.holder}}
+              />
               <div class="card-expiry">
-                <label>Mes de vencimiento<input
+                <label>Mes de vencimiento<select
                     name="cardMonth"
-                    type="text"
-                    inputmode="numeric"
-                    maxlength="2"
-                    placeholder="MM"
-                  /></label>
-                <label>Año de vencimiento<input
+                    aria-describedby="card-expiry-error"
+                    {{on "change" (fn this.chooseExpiry "month")}}
+                  >
+                    <option value="">MM</option>
+                    {{#each this.months as |m|}}
+                      <option
+                        value={{m}}
+                        selected={{eq m this.values.month}}
+                      >{{m}}</option>
+                    {{/each}}
+                  </select></label>
+                <label>Año de vencimiento<select
                     name="cardYear"
-                    type="text"
-                    inputmode="numeric"
-                    minlength="4"
-                    maxlength="4"
-                    pattern="[0-9]{4}"
-                    placeholder="AAAA"
-                  /></label>
+                    aria-describedby="card-expiry-error"
+                    {{on "change" (fn this.chooseExpiry "year")}}
+                  >
+                    <option value="">AAAA</option>
+                    {{#each this.years as |y|}}
+                      <option
+                        value={{y}}
+                        selected={{eq (asText y) this.values.year}}
+                      >{{y}}</option>
+                    {{/each}}
+                  </select></label>
               </div>
-              <small>Número de 16 dígitos. Guarda tu tarjeta para próximas
-                compras. Se conservan el titular, vencimiento y últimos cuatro
-                dígitos.</small>
+              <FieldError
+                @id="card-expiry-error"
+                @message={{this.errors.expiry}}
+              />
+              <small>Número de 16 dígitos. Se conservan el titular, el
+                vencimiento y los últimos cuatro dígitos; el código de seguridad
+                nunca se guarda.</small>
             </div>
           </details>
           <label class="card-security">Código de seguridad<input
@@ -223,15 +310,19 @@ export default class CardWallet extends Component {
               type="password"
               inputmode="numeric"
               autocomplete="off"
-              pattern="[0-9]{3}"
-              minlength="3"
               maxlength="3"
               placeholder="CVV"
+              aria-describedby="card-security-error"
+              {{on "input" this.typeSecurity}}
             /><small>Se solicita en cada compra y nunca se guarda.</small></label>
+          <FieldError
+            @id="card-security-error"
+            @message={{this.errors.securityCode}}
+          />
           <button
             type="button"
             class="button wallet-save"
-            disabled={{this.busy}}
+            disabled={{this.cannotSave}}
             {{on "click" this.save}}
           >{{if
               this.payment
@@ -249,4 +340,8 @@ export default class CardWallet extends Component {
       {{/if}}
     </div>
   </template>
+}
+
+function asText(value) {
+  return `${value}`;
 }
