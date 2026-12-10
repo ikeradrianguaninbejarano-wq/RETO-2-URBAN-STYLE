@@ -1,8 +1,9 @@
 name: Publicar en GitHub Pages
 
+# Publica solo si pasan las cuatro validaciones: código, seguridad, librerías y pruebas.
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch: {}
 
 permissions:
@@ -14,12 +15,15 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: frontend
+
 jobs:
-  build:
+  codigo:
+    name: Código (lint)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +32,81 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint
-      - run: npm test
+      - name: ESLint, plantillas, CSS y formato
+        run: npm run lint
+
+  seguridad:
+    name: Seguridad (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+
+  librerias:
+    name: Librerías y versiones
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Árbol de dependencias sin errores
+        run: npm ls
+      - name: Versiones
+        run: |
+          echo "Node:         $(node --version)"
+          echo "npm:          $(npm --version)"
+          echo "ember-source: $(node -p "require('ember-source/package.json').version")"
+
+  pruebas:
+    name: Pruebas (QUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Pruebas unitarias, de integración y de aceptación
+        run: npm test
         env:
           CI: true
+
+  build:
+    name: Construir sitio
+    needs: [codigo, seguridad, librerias, pruebas]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Comprobar la variable API_URL
+        run: |
+          if [ -z "${{ vars.API_URL }}" ]; then
+            echo "::warning::Falta la variable de repositorio API_URL (Settings > Secrets and variables > Actions > Variables). Se usará la API local por defecto."
+          fi
       - name: Construir para producción
         run: npm run build
         env:
-          # Variable del repositorio: Settings > Secrets and variables > Actions > Variables
           API_URL: ${{ vars.API_URL }}
           ROOT_URL: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
@@ -43,6 +114,7 @@ jobs:
           path: frontend/dist
 
   deploy:
+    name: Publicar
     needs: build
     runs-on: ubuntu-latest
     environment:
